@@ -1,0 +1,892 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Экспорт и анализ чатов Telegram</title>
+<style>
+  :root {
+    --primary: #0088cc;
+    --primary-dark: #006da3;
+    --primary-soft: #e6f4fb;
+    --bg: #f1f4f8;
+    --card: #ffffff;
+    --surface: #f7f9fc;
+    --border: #dfe5ec;
+    --text: #182230;
+    --muted: #5f6c7b;
+    --success: #0d7a3f;
+    --success-bg: #e7f6ed;
+    --warn: #9a6700;
+    --warn-bg: #fff8db;
+    --warn-border: #f0b429;
+    --danger: #b42318;
+    --danger-bg: #fef3f2;
+    --kw-bg: #e6f2ff;
+    --kw-text: #004c99;
+    --money-bg: #d9f7be;
+    --money-text: #135200;
+    --radius: 14px;
+    --shadow: 0 2px 10px rgba(24, 34, 48, 0.06);
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Inter", "Helvetica Neue", Arial, sans-serif; background: var(--bg); color: var(--text); line-height: 1.45; -webkit-font-smoothing: antialiased; }
+  .app { max-width: 960px; margin: 0 auto; padding: 16px 14px 48px; }
+  .topbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 14px; flex-wrap: wrap; }
+  .brand { display: flex; align-items: center; gap: 10px; }
+  .brand-icon { width: 38px; height: 38px; border-radius: 10px; background: var(--primary); color: #fff; display: grid; place-items: center; flex-shrink: 0; }
+  .brand h1 { font-size: 18px; margin: 0; font-weight: 700; letter-spacing: -0.01em; }
+  .brand p { margin: 1px 0 0; font-size: 12px; color: var(--muted); }
+  .step-tabs { display: flex; gap: 4px; background: var(--card); padding: 4px; border-radius: 12px; border: 1px solid var(--border); box-shadow: var(--shadow); max-width: 100%; overflow-x: auto; }
+  .step-tab { border: none; background: transparent; color: var(--muted); font-size: 13px; font-weight: 600; padding: 8px 11px; border-radius: 8px; cursor: pointer; transition: 0.15s; width: auto; margin: 0; white-space: nowrap; }
+  .step-tab:hover:not(:disabled) { background: var(--surface); color: var(--text); }
+  .step-tab.active { background: var(--primary); color: #fff; }
+  .step-tab:disabled { opacity: 0.45; cursor: not-allowed; }
+  .card { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); padding: 18px; margin-bottom: 14px; box-shadow: var(--shadow); }
+  .card h2 { margin: 0 0 6px; font-size: 17px; font-weight: 700; }
+  .card h3 { margin: 16px 0 6px; font-size: 14.5px; font-weight: 700; }
+  .card-sub { margin: 0 0 14px; font-size: 13px; color: var(--muted); }
+  .source-grid { display: grid; grid-template-columns: 1.3fr 1fr 1fr; gap: 10px; margin-bottom: 16px; }
+  .source-card { border: 1.5px solid var(--border); background: var(--surface); border-radius: 12px; padding: 13px; cursor: pointer; transition: 0.15s; text-align: left; width: 100%; color: var(--text); }
+  .source-card:hover { border-color: #9ecce6; background: #fff; }
+  .source-card.active { border-color: var(--primary); background: var(--primary-soft); }
+  .source-title { font-size: 14px; font-weight: 700; margin-bottom: 3px; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+  .source-desc { font-size: 12px; color: var(--muted); line-height: 1.35; }
+  .badge { display: inline-block; font-size: 10.5px; font-weight: 600; padding: 2px 7px; border-radius: 999px; background: var(--primary-soft); color: var(--primary-dark); }
+  .badge.green { background: var(--success-bg); color: var(--success); }
+  .form-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+  .form-grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+  .field { display: flex; flex-direction: column; gap: 5px; }
+  .field.full { grid-column: 1 / -1; }
+  label { font-size: 12.5px; font-weight: 600; color: #364152; }
+  input[type="text"], input[type="number"], input[type="tel"], input[type="password"], input[type="date"], select, textarea { width: 100%; padding: 10px 12px; font-size: 15px; border: 1px solid #cbd5e1; border-radius: 9px; background: #fff; color: var(--text); font-family: inherit; transition: border-color 0.15s, box-shadow 0.15s; }
+  textarea { min-height: 82px; resize: vertical; }
+  input:focus, select:focus, textarea:focus { outline: none; border-color: var(--primary); box-shadow: 0 0 0 3px rgba(0, 136, 204, 0.14); }
+  .remember-row { display: flex; align-items: flex-start; gap: 8px; margin-top: 12px; padding: 10px 12px; border-radius: 9px; background: var(--surface); border: 1px solid var(--border); font-size: 12.5px; color: #364152; cursor: pointer; }
+  .remember-row input { width: 16px; height: 16px; margin: 2px 0 0; accent-color: var(--primary); flex-shrink: 0; }
+  .btn-row { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 14px; }
+  .btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; border: none; border-radius: 9px; padding: 11px 16px; font-size: 14px; font-weight: 600; cursor: pointer; transition: 0.15s; background: var(--primary); color: #fff; min-height: 42px; }
+  .btn:hover:not(:disabled) { background: var(--primary-dark); }
+  .btn:disabled { opacity: 0.55; cursor: not-allowed; }
+  .btn.secondary { background: #e8edf3; color: var(--text); }
+  .btn.secondary:hover:not(:disabled) { background: #dae2eb; }
+  .btn.outline { background: #fff; color: var(--primary-dark); border: 1px solid #b3d7ea; }
+  .btn.outline:hover:not(:disabled) { background: var(--primary-soft); }
+  .btn.danger { background: var(--danger-bg); color: var(--danger); border: 1px solid #f5c2bf; }
+  .btn.danger:hover:not(:disabled) { background: #fee4e2; }
+  .btn.small { padding: 7px 12px; font-size: 12.5px; min-height: 34px; }
+  .progress-wrap { margin-top: 12px; padding: 12px; border-radius: 10px; background: var(--surface); border: 1px solid var(--border); }
+  .progress-bar-bg { width: 100%; height: 8px; border-radius: 999px; background: #dfe5ec; overflow: hidden; margin: 8px 0; }
+  .progress-bar-fill { height: 100%; width: 100%; background: linear-gradient(90deg, var(--primary) 0%, #38bdf8 50%, var(--primary) 100%); background-size: 200% 100%; animation: shimmer 1.6s linear infinite; border-radius: 999px; }
+  @keyframes shimmer { 0% { background-position: 200% 0; } 100% { background-position: -200% 0; } }
+  .dropzone { border: 2px dashed #b9c8d8; border-radius: 12px; padding: 24px 16px; text-align: center; background: var(--surface); cursor: pointer; transition: 0.15s; }
+  .dropzone:hover, .dropzone.dragover { border-color: var(--primary); background: var(--primary-soft); }
+  .dropzone strong { display: block; font-size: 14px; margin-bottom: 4px; }
+  .dropzone span { font-size: 12.5px; color: var(--muted); }
+  .mode-switch { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-bottom: 14px; }
+  .mode-option { border: 1.5px solid var(--border); border-radius: 11px; padding: 13px; cursor: pointer; background: var(--surface); transition: 0.15s; text-align: left; color: var(--text); }
+  .mode-option.active { border-color: var(--primary); background: var(--primary-soft); }
+  .mode-option-title { font-size: 14px; font-weight: 700; margin-bottom: 3px; }
+  .mode-option-desc { font-size: 12px; color: var(--muted); }
+  .segmented { display: inline-flex; gap: 4px; padding: 4px; background: #eef2f6; border-radius: 10px; margin-bottom: 12px; flex-wrap: wrap; }
+  .seg-btn { border: none; background: transparent; color: var(--muted); font-size: 13px; font-weight: 600; padding: 7px 14px; border-radius: 8px; cursor: pointer; transition: 0.12s; }
+  .seg-btn.active { background: #fff; color: var(--primary-dark); box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08); }
+  .check-group { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; }
+  .check-pill { display: inline-flex; align-items: center; gap: 7px; padding: 7px 11px; border-radius: 9px; border: 1px solid var(--border); background: #fff; font-size: 13px; font-weight: 500; cursor: pointer; user-select: none; transition: 0.12s; }
+  .check-pill:hover { border-color: #9ecce6; }
+  .check-pill input { width: 15px; height: 15px; margin: 0; accent-color: var(--primary); }
+  .stem-preview { margin-top: 8px; display: flex; flex-wrap: wrap; gap: 5px; min-height: 24px; }
+  .stem-chip { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; padding: 3px 8px; border-radius: 999px; background: var(--primary-soft); color: var(--primary-dark); border: 1px solid #cce7f5; }
+  .stem-chip.exact { background: #f1f5f9; color: #334155; border-color: #cbd5e1; }
+  .stem-chip.wild { background: var(--success-bg); color: var(--success); border-color: #bbf7d0; }
+  .status-box { margin-top: 12px; padding: 10px 12px; border-radius: 9px; font-size: 13px; background: var(--primary-soft); color: var(--primary-dark); white-space: pre-wrap; }
+  .status-box.error { background: var(--danger-bg); color: var(--danger); }
+  .status-box.ok { background: var(--success-bg); color: var(--success); }
+  .note-box { margin-top: 12px; padding: 10px 12px; border-radius: 9px; font-size: 12.5px; background: var(--warn-bg); color: var(--warn); border: 1px solid #f4d88a; }
+  .help-list { margin: 6px 0 0; padding-left: 20px; font-size: 13.5px; color: #364152; }
+  .help-list li { margin-bottom: 6px; }
+  .code-inline { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; font-size: 12px; background: #eef2f6; padding: 1px 5px; border-radius: 5px; color: #182230; }
+  details.regex-preview { margin-top: 12px; border: 1px solid var(--border); border-radius: 9px; padding: 8px 12px; background: var(--surface); }
+  details.regex-preview summary { cursor: pointer; font-size: 12.5px; font-weight: 600; color: var(--muted); }
+  details.regex-preview pre { margin: 8px 0 0; font-size: 11.5px; white-space: pre-wrap; word-break: break-word; color: #334155; max-height: 160px; overflow: auto; }
+  .sticky-bar { position: sticky; top: 8px; z-index: 20; background: rgba(255, 255, 255, 0.96); backdrop-filter: blur(8px); border: 1px solid var(--border); border-radius: var(--radius); padding: 12px 14px; margin-bottom: 14px; box-shadow: 0 4px 16px rgba(24, 34, 48, 0.08); }
+  .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(135px, 1fr)); gap: 8px; margin-bottom: 12px; }
+  .stat-tile { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; }
+  .stat-label { font-size: 11.5px; color: var(--muted); margin-bottom: 2px; }
+  .stat-value { font-size: 16px; font-weight: 700; color: var(--text); }
+  .stat-value.money-col { color: var(--success); }
+  .filter-bar { display: grid; grid-template-columns: 1fr auto auto; gap: 8px; align-items: center; }
+  .block { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 12px 14px; margin-bottom: 12px; box-shadow: var(--shadow); }
+  .block-header { display: flex; justify-content: space-between; align-items: center; gap: 8px; border-bottom: 1px solid #edf2f7; padding-bottom: 6px; margin-bottom: 8px; font-size: 12.5px; font-weight: 700; color: var(--primary-dark); flex-wrap: wrap; }
+  .block-cats { display: flex; gap: 4px; flex-wrap: wrap; }
+  .cat-tag { font-size: 10.5px; font-weight: 600; padding: 2px 6px; border-radius: 6px; background: #eef2f6; color: #475569; }
+  .msg { padding: 6px 9px; border-radius: 7px; margin-bottom: 4px; font-size: 14px; line-height: 1.45; word-break: break-word; }
+  .msg.hit { background: var(--warn-bg); border-left: 3px solid var(--warn-border); }
+  .meta { font-size: 11.5px; color: var(--muted); margin-bottom: 1px; }
+  .sender { font-weight: 700; color: var(--text); }
+  .sender.me { color: var(--primary-dark); }
+  .media-tag { display: inline-block; font-size: 11px; font-weight: 600; padding: 1px 6px; border-radius: 5px; background: #edf2f7; color: #475569; margin-right: 4px; }
+  .money { background: var(--money-bg); color: var(--money-text); font-weight: 700; padding: 0 4px; border-radius: 4px; }
+  .kw { background: var(--kw-bg); color: var(--kw-text); padding: 0 3px; border-radius: 4px; font-weight: 500; }
+  .empty-state { text-align: center; padding: 36px 16px; color: var(--muted); font-size: 14px; }
+  .toast { position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%); background: #182230; color: #fff; padding: 10px 16px; border-radius: 10px; font-size: 13px; font-weight: 500; box-shadow: 0 6px 20px rgba(0, 0, 0, 0.2); z-index: 100; opacity: 0; pointer-events: none; transition: opacity 0.2s; }
+  .toast.show { opacity: 1; }
+  .hidden { display: none !important; }
+  @media (max-width: 720px) {
+    .source-grid, .form-grid, .form-grid-3, .mode-switch, .filter-bar { grid-template-columns: 1fr; }
+    .topbar { flex-direction: column; align-items: stretch; }
+    .sticky-bar { top: 4px; }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-icon" aria-hidden="true">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 2 11 13"></path><path d="m22 2-7 20-4-9-9-4 20-7z"></path></svg>
+      </div>
+      <div>
+        <h1>Экспорт чатов Telegram</h1>
+        <p>История без медиа и поиск по ключевым словам (РФ)</p>
+      </div>
+    </div>
+    <nav class="step-tabs" aria-label="Разделы">
+      <button type="button" class="step-tab active" data-tab="source" id="tab-source">1. Вход</button>
+      <button type="button" class="step-tab" data-tab="config" id="tab-config" disabled>2. Настройки</button>
+      <button type="button" class="step-tab" data-tab="result" id="tab-result" disabled>3. Результат</button>
+      <button type="button" class="step-tab" data-tab="help" id="tab-help">Инструкция</button>
+    </nav>
+  </header>
+
+  <section id="panel-source" class="card">
+    <h2>Подключение к Telegram</h2>
+    <p class="card-sub">Весь код выполняется локально в вашем браузере — сторонние серверы не используются. Ключи и сессия никуда не отправляются.</p>
+    <div class="source-grid">
+      <button type="button" class="source-card active" data-source="telegram" id="src-telegram">
+        <div class="source-title">Прямой вход <span class="badge">Основной</span></div>
+        <div class="source-desc">Выгрузка нужного чата прямо из Telegram через <span class="code-inline">my.telegram.org</span> (MTProto).</div>
+      </button>
+      <button type="button" class="source-card" data-source="file" id="src-file">
+        <div class="source-title">Файл экспорта <span class="badge">JSON / TXT</span></div>
+        <div class="source-desc">Оффлайн-разбор <span class="code-inline">result.json</span> из Telegram Desktop или текстового лога.</div>
+      </button>
+      <button type="button" class="source-card" data-source="demo" id="src-demo">
+        <div class="source-title">Демо-чат <span class="badge green">Тест</span></div>
+        <div class="source-desc">24 тестовых сообщения (СБП, банки, P2P USDT, годы и телефоны) для проверки фильтров.</div>
+      </button>
+    </div>
+
+    <div id="source-pane-telegram">
+      <div id="tg-step-creds">
+        <div class="form-grid">
+          <div class="field"><label for="api-id">API ID (число)</label><input type="number" id="api-id" placeholder="Например: 12345678" inputmode="numeric"></div>
+          <div class="field"><label for="api-hash">API Hash (32 символа)</label><input type="text" id="api-hash" placeholder="a1b2c3d4e5f6..." autocomplete="off"></div>
+          <div class="field full"><label for="phone">Номер телефона (с кодом страны)</label><input type="tel" id="phone" placeholder="+79991234567" autocomplete="tel"></div>
+        </div>
+        <label class="remember-row">
+          <input type="checkbox" id="opt-remember" checked>
+          <span><strong>Запомнить ключи и сессию в этом браузере.</strong> Удобно на личном телефоне или ПК — при следующем открытии список чатов загрузится сразу. На чужих компьютерах снимите галочку.</span>
+        </label>
+        <div class="btn-row">
+          <button type="button" class="btn" id="btn-tg-send-code">Подключиться и получить код</button>
+          <button type="button" class="btn outline" id="btn-open-help-inline">Где взять API ID?</button>
+          <button type="button" class="btn danger hidden" id="btn-tg-logout">Выйти и удалить сессию</button>
+        </div>
+      </div>
+
+      <div id="tg-step-code" class="hidden">
+        <div class="form-grid">
+          <div class="field"><label for="phone-code">Код подтверждения из Telegram</label><input type="text" id="phone-code" placeholder="12345" autocomplete="one-time-code" inputmode="numeric"></div>
+          <div class="field"><label for="tg-password">Облачный пароль 2FA (если включён)</label><input type="password" id="tg-password" placeholder="Необязательно" autocomplete="current-password"></div>
+        </div>
+        <div class="btn-row">
+          <button type="button" class="btn" id="btn-tg-sign-in">Подтвердить вход</button>
+          <button type="button" class="btn secondary" id="btn-tg-cancel-code">Назад</button>
+        </div>
+      </div>
+
+      <div id="tg-chat-picker" class="hidden" style="margin-top: 16px; border-top: 1px solid var(--border); padding-top: 14px;">
+        <div class="form-grid">
+          <div class="field"><label for="chat-select">Выберите чат из списка</label><select id="chat-select"></select></div>
+          <div class="field"><label for="custom-chat">Или укажите @username / ID вручную</label><input type="text" id="custom-chat" placeholder="Оставьте пустым, если выбрали слева"></div>
+          <div class="field"><label for="tg-date-from">Загружать с даты (необязательно)</label><input type="date" id="tg-date-from"></div>
+          <div class="field"><label for="tg-date-to">По дату (необязательно)</label><input type="date" id="tg-date-to"></div>
+        </div>
+        <div class="btn-row">
+          <button type="button" class="btn" id="btn-tg-fetch">Выгрузить выбранный чат</button>
+          <button type="button" class="btn secondary" id="btn-tg-refresh-chats">Обновить список</button>
+          <button type="button" class="btn danger" id="btn-tg-logout-2">Выйти и удалить сессию</button>
+        </div>
+      </div>
+
+      <div id="tg-progress-wrap" class="progress-wrap hidden">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+          <strong style="font-size:13px;" id="tg-progress-title">Выгрузка сообщений...</strong>
+          <button type="button" class="btn small danger" id="btn-tg-stop">Остановить выгрузку</button>
+        </div>
+        <div class="progress-bar-bg"><div class="progress-bar-fill"></div></div>
+        <div style="font-size:12.5px;color:var(--muted);" id="tg-progress-text">Подготовка...</div>
+      </div>
+
+      <div id="auth-status" class="status-box hidden"></div>
+      <div class="note-box">Прямой вход работает по <span class="code-inline">https://</span> (GitHub Pages) или <span class="code-inline">http://localhost</span>. При открытии файла напрямую с диска (<span class="code-inline">file:///</span>) браузеры блокируют сетевые модули — в этом случае можно использовать импорт <span class="code-inline">result.json</span> или открыть страницу по HTTPS.</div>
+    </div>
+
+    <div id="source-pane-file" class="hidden">
+      <div class="dropzone" id="file-dropzone">
+        <strong>Перетащите файл сюда или нажмите для выбора</strong>
+        <span>Поддерживается <span class="code-inline">result.json</span> (Telegram Desktop) и обычный <span class="code-inline">.txt</span></span>
+        <input type="file" id="file-input" accept=".json,.txt" class="hidden">
+      </div>
+      <div id="file-status" class="status-box hidden"></div>
+    </div>
+
+    <div id="source-pane-demo" class="hidden">
+      <div class="status-box ok">Демо-чат «Расчёты с Андреем (проект + быт)» готов: 24 сообщения за 2024–2025 гг.</div>
+      <div class="btn-row"><button type="button" class="btn" id="btn-use-demo">Перейти к настройкам с демо-чатом</button></div>
+    </div>
+  </section>
+
+  <section id="panel-config" class="card hidden">
+    <h2>Настройки выгрузки и фильтрации</h2>
+    <p class="card-sub">Источник: <strong id="current-source-label">не выбран</strong></p>
+    <div class="mode-switch">
+      <button type="button" class="mode-option active" data-mode="filter" id="mode-filter">
+        <div class="mode-option-title">Фильтрация по ключевым словам</div>
+        <div class="mode-option-desc">Найти эпизоды по готовому словарю «Финансы РФ» или своему списку с учётом склонений.</div>
+      </button>
+      <button type="button" class="mode-option" data-mode="plain" id="mode-plain">
+        <div class="mode-option-title">Просто история без медиа</div>
+        <div class="mode-option-desc">Чистая переписка целиком за выбранный период в TXT, HTML, CSV или JSON.</div>
+      </button>
+    </div>
+
+    <div class="form-grid-3">
+      <div class="field"><label for="date-from">С даты (необязательно)</label><input type="date" id="date-from"></div>
+      <div class="field"><label for="date-to">По дату (необязательно)</label><input type="date" id="date-to"></div>
+      <div class="field">
+        <label for="sender-filter">Отправитель</label>
+        <select id="sender-filter">
+          <option value="all">Все участники</option>
+          <option value="me">Только я (исходящие)</option>
+          <option value="other">Только собеседник(и)</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="field" style="margin-top: 12px;">
+      <label>Обработка медиа и служебных сообщений</label>
+      <div class="check-group">
+        <label class="check-pill"><input type="checkbox" id="opt-strip-media" checked> Без картинок и файлов</label>
+        <label class="check-pill"><input type="checkbox" id="opt-keep-media-tags"> Оставлять метку <span class="code-inline">[Фото]</span>, <span class="code-inline">[Голосовое]</span></label>
+        <label class="check-pill"><input type="checkbox" id="opt-skip-empty" checked> Пропускать пустые сообщения</label>
+        <label class="check-pill"><input type="checkbox" id="opt-skip-service" checked> Скрывать системные события</label>
+        <label class="check-pill"><input type="checkbox" id="opt-show-reply"> Показывать ответ / пересылку</label>
+      </div>
+    </div>
+
+    <div id="filter-options" style="margin-top: 16px; border-top: 1px solid var(--border); padding-top: 14px;">
+      <label>Вариант словаря</label>
+      <div class="segmented" style="margin-top: 6px; display: flex; width: fit-content;">
+        <button type="button" class="seg-btn active" data-kwmode="rf" id="kwmode-rf">Финансы и переводы (РФ)</button>
+        <button type="button" class="seg-btn" data-kwmode="custom" id="kwmode-custom">Произвольный список</button>
+      </div>
+
+      <div id="kw-pane-rf">
+        <label>Категории (каждое слово хранится отдельным элементом массива)</label>
+        <div class="check-group" id="category-checks"></div>
+        <div class="check-group" style="margin-top: 10px;">
+          <label class="check-pill"><input type="checkbox" id="opt-ignore-noise" checked> Игнорировать годы (1900–2039), время и телефоны</label>
+          <label class="check-pill"><input type="checkbox" id="opt-require-amount"> Только эпизоды с денежной суммой</label>
+        </div>
+      </div>
+
+      <div id="kw-pane-custom" class="hidden">
+        <div class="field">
+          <label for="custom-keywords">Ключевые слова или фразы (через запятую или с новой строки)</label>
+          <textarea id="custom-keywords" placeholder='Например: перевод, карта, расписка, гараж, "договор аренды", оплат*'></textarea>
+        </div>
+        <div class="check-group" style="margin-top: 8px;">
+          <label class="check-pill"><input type="checkbox" id="opt-use-stemming" checked> Учитывать склонения и словоформы (авто-стемминг)</label>
+        </div>
+        <div style="font-size:12px;color:var(--muted);margin-top:6px;">
+          Подсказка: <span class="code-inline">"точная фраза"</span> ищется без изменения окончаний, а <span class="code-inline">корень*</span> — по началу слова. Распознанные шаблоны:
+        </div>
+        <div class="stem-preview" id="stem-preview"></div>
+      </div>
+
+      <div class="form-grid" style="margin-top: 12px;">
+        <div class="field"><label for="ctx-size">Сообщений контекста до и после (0–20)</label><input type="number" id="ctx-size" value="3" min="0" max="20"></div>
+        <div class="field" style="justify-content: flex-end;">
+          <details class="regex-preview" style="margin-top: 0;">
+            <summary>Показать итоговое выражение (Regex)</summary>
+            <pre id="regex-preview-text"></pre>
+          </details>
+        </div>
+      </div>
+    </div>
+
+    <div class="btn-row">
+      <button type="button" class="btn" id="btn-run">Сформировать результат</button>
+      <button type="button" class="btn secondary" id="btn-back-source">Назад к входу</button>
+    </div>
+    <div id="config-status" class="status-box hidden"></div>
+  </section>
+
+  <section id="panel-result" class="hidden">
+    <div class="sticky-bar">
+      <div class="stats-grid" id="stats-grid"></div>
+      <div class="filter-bar">
+        <input type="text" id="live-search" placeholder="Живой поиск по результату (сумма, банк, имя, дата)...">
+        <button type="button" class="btn small secondary" id="btn-toggle-ctx">Только совпадения</button>
+        <button type="button" class="btn small secondary" id="btn-edit-config">Настройки</button>
+      </div>
+      <div class="btn-row" style="margin-top: 10px;">
+        <button type="button" class="btn small" id="btn-dl-html">Скачать HTML-отчёт</button>
+        <button type="button" class="btn small outline" id="btn-dl-txt">Скачать TXT</button>
+        <button type="button" class="btn small outline" id="btn-dl-csv">Скачать CSV (Excel)</button>
+        <button type="button" class="btn small outline" id="btn-dl-json">Скачать JSON</button>
+      </div>
+    </div>
+    <div id="result-content"></div>
+  </section>
+
+  <section id="panel-help" class="card hidden">
+    <h2>Инструкция по запуску и безопасности</h2>
+    <p class="card-sub">Всё работает прямо в браузере — установка программ или серверов не требуется.</p>
+    <h3>1. Как получить API ID и API Hash</h3>
+    <ol class="help-list">
+      <li>Откройте <span class="code-inline">my.telegram.org</span> и войдите по номеру телефона (код придёт в приложение Telegram).</li>
+      <li>Перейдите в раздел <strong>API development tools</strong>.</li>
+      <li>Создайте приложение (достаточно заполнить <em>App title</em> и <em>Short name</em>, например <span class="code-inline">ChatExporter</span>; платформу можно выбрать любую).</li>
+      <li>Скопируйте число <strong>App api_id</strong> и строку <strong>App api_hash</strong> в поля на вкладке <strong>«1. Вход»</strong>.</li>
+    </ol>
+    <h3>2. Как открывать на компьютере и на телефоне</h3>
+    <ul class="help-list">
+      <li><strong>По HTTPS-ссылке (лучший вариант для телефона и ПК):</strong> откройте страницу на GitHub Pages в Chrome/Safari. На Android Chrome её можно добавить на главный экран.</li>
+      <li><strong>Локально с диска (<span class="code-inline">file:///</span>):</strong> двойной клик на ПК подходит для импорта <span class="code-inline">result.json</span> из Telegram Desktop и демо-режима. Для прямого входа в Telegram по MTProto нужен <span class="code-inline">https://</span> или <span class="code-inline">http://localhost</span> (например, <span class="code-inline">python3 -m http.server 8080</span>).</li>
+    </ul>
+    <h3>3. Безопасность хранения в браузере (<span class="code-inline">localStorage</span>)</h3>
+    <ul class="help-list">
+      <li>В исходном коде страницы нет ваших ключей или сессий — всё вводится вручную и хранится только локально на вашем устройстве.</li>
+      <li><span class="code-inline">API ID</span> и <span class="code-inline">API Hash</span> безопасны как идентификаторы приложения. Строка сессии (<span class="code-inline">tg_session</span>) даёт доступ к аккаунту, поэтому галочку <strong>«Запомнить ключи и сессию»</strong> включайте только на личном телефоне или ПК.</li>
+      <li>Отозвать доступ можно двумя способами: нажать <strong>«Выйти и удалить сессию»</strong> на вкладке входа, либо в самом Telegram открыть <strong>Настройки → Устройства</strong> и завершить соответствующую сессию.</li>
+    </ul>
+    <h3>4. Как работает фильтрация</h3>
+    <ul class="help-list">
+      <li><strong>Финансы и переводы (РФ):</strong> 5 переключаемых групп (действия, банки и СБП, крипта и P2P, документы, налоги и ЖКХ, суммы и сленг РФ). Все термины хранятся отдельными элементами массива с точным учётом границ кириллических слов.</li>
+      <li><strong>Произвольный список:</strong> вводите слова через запятую. Встроенный стеммер отсекает окончания и нормализует <span class="code-inline">ё → е</span>. Для точной фразы используйте кавычки (<span class="code-inline">"на карту"</span>), для префикса — звёздочку (<span class="code-inline">договор*</span>).</li>
+    </ul>
+    <div class="btn-row"><button type="button" class="btn" id="btn-help-back">Вернуться к входу</button></div>
+  </section>
+</div>
+<div class="toast" id="toast"></div>
+<script>
+/* === KEYWORD_ENGINE_START === */
+const RF_CATEGORIES = [
+  {
+    id: "actions",
+    label: "Действия и переводы",
+    enabled: true,
+    stem: ["перевел","перевести","перевод","перекинул","перекинуть","скинул","скинуть","скидывать","закинул","закинуть","кинул","кинуть","докинул","докинуть","перечислил","перечисление","отправил","отправка","оплатил","оплата","заплатил","платеж","возместил","возмещение","компенсировал","компенсация","пополнил","пополнение","размен","разменял","обмен","обменял","обнал","обналичил","долг","должен","вернуть","вернул","отдать","отдал","занять","занял","одолжить","одолжил","рассрочка","аванс","предоплата","задаток","залог","реквизиты","карта","наличные","наличка","безнал","доплата","пересчет","сдача"],
+    exact: ["взаймы","в долг","до зп","до зарплаты","на карту","по номеру","по телефону","по сбп","по реквизитам","номер карты","снял нал","снять нал","нал","кэш","кеш","кэшем","кешем"]
+  },
+  {
+    id: "banks",
+    label: "Банки РФ, СБП и платёжки",
+    enabled: true,
+    stem: ["сбер","сбербанк","сберпэй","сберпей","тинькофф","тиньк","альфабанк","райффайзен","райф","газпромбанк","росбанк","совкомбанк","халва","открытие","промсвязьбанк","россельхозбанк","модульбанк","уралсиб","юмани","киви","банк","счет"],
+    exact: ["sber","sberpay","т-банк","тбанк","t-bank","tbank","tinkoff","т-пэй","тпэй","альфа","альфы","альфу","альфе","альфой","alfa-bank","втб","vtb","гпб","почта банк","псб","рсхб","мтс банк","озон банк","ozon банк","яндекс банк","яндекс пэй","я.пэй","точка банк","бкс","цифра банк","ак барс","дом.рф","юmoney","yumoney","яндекс.деньги","qiwi","мир пэй","mir pay","сбп","система быстрых платежей","спб"]
+  },
+  {
+    id: "crypto",
+    label: "Крипта, P2P и обменники",
+    enabled: true,
+    stem: ["крипта","криптовалюта","стейбл","стейблкоин","кошелек","биржа","мерчант","ордер","транзакция","тонкоин","обменник","спред","комиссия","бинанс","байбит","окекс","гарантекс","бестчендж"],
+    exact: ["p2p","п2п","дроп","дропу","дропом","хэш","хеш","txid","trc20","trc-20","erc20","erc-20","bep20","bep-20","usdt","usdc","btc","eth","ton","tonkeeper","юсдт","bybit","binance","okx","htx","huobi","kucoin","mexc","garantex","bestchange","курс","курсу","курсом"]
+  },
+  {
+    id: "docs",
+    label: "Чеки, документы, налоги и быт",
+    enabled: true,
+    stem: ["квитанция","выписка","расписка","договор","накладная","самозанятый","блокировка","заблокировали","чарджбэк","апелляция","претензия","возврат","манибэк","рефанд","налог","налоговая","алименты","аренда","коммуналка"],
+    exact: ["чек","чека","чеку","чеком","чеки","чеков","акт","акта","акту","актом","акты","упд","нпд","инн","кпп","бик","огрн","р/с","к/с","справка об операции","счет-фактура","счёт-фактура","мой налог","115-фз","115 фз","115фз","фнс","жкх"]
+  },
+  {
+    id: "slang",
+    label: "Разговорные суммы (РФ)",
+    enabled: true,
+    stem: ["косарь","пятихат","пятисотка","тысяча","тыща","полтос","чирик","деревянные","еврик"],
+    exact: ["штук","штуки","штуку","штука","лям","ляма","лямов","лямчик","сотка","сотку","сотки","соток","тонна","тонны","тонну","тонн","бакс","бакса","баксов","баксы","тыр","т.р.","т.р"]
+  }
+];
+const WORD_CHAR = "a-zа-яё0-9";
+const LEFT_BOUND = `(?<![${WORD_CHAR}])`;
+const RIGHT_BOUND = `(?![${WORD_CHAR}])`;
+const AMOUNT_PATTERN_SRC = `(?:${LEFT_BOUND}\\d{1,3}(?:[\\s\\u00A0.,]\\d{3})+(?:[.,]\\d{1,2})?|${LEFT_BOUND}\\d+(?:[.,]\\d{1,2})?)\\s*(?:₽|\\$|€|£|¥|р\\.|руб(?:ль|ля|лей|лю|лем|ли|лях|лям)?${RIGHT_BOUND}|р${RIGHT_BOUND}|тыр${RIGHT_BOUND}|т\\.р\\.?|тыс\\.?|тыщ[ауеи]?${RIGHT_BOUND}|млн${RIGHT_BOUND}|лям(?:а|ов)?${RIGHT_BOUND}|к${RIGHT_BOUND}|k${RIGHT_BOUND}|долл(?:ар|ара|аров|ары)?${RIGHT_BOUND}|бакс(?:а|ов|ы)?${RIGHT_BOUND}|евро${RIGHT_BOUND}|usdt${RIGHT_BOUND}|usdc${RIGHT_BOUND}|usd${RIGHT_BOUND}|eur${RIGHT_BOUND}|btc${RIGHT_BOUND}|eth${RIGHT_BOUND}|ton${RIGHT_BOUND}|юан(?:ь|я|ей|и)?${RIGHT_BOUND}|cny${RIGHT_BOUND}|тенге${RIGHT_BOUND}|kzt${RIGHT_BOUND}|дирхам(?:а|ов|ы)?${RIGHT_BOUND}|aed${RIGHT_BOUND}|лир(?:а|ы|у)?${RIGHT_BOUND}|byn${RIGHT_BOUND})|(?:₽|\\$|€|£)\\s*\\d{1,3}(?:[\\s\\u00A0.,]\\d{3})*(?:[.,]\\d{1,2})?`;
+function normalizeText(str) { return String(str || "").toLowerCase().replace(/ё/g, "е"); }
+function escapeRegExp(str) { return String(str).replace(/[.*+?^${}()|[\]\\]/g, "\\$&"); }
+function stemRu(rawWord) {
+  let w = normalizeText(rawWord).trim();
+  if (!w || w.length <= 3 || /^[a-z0-9-]+$/.test(w)) return w;
+  const suffixes = ["иями","ями","ами","ого","его","ому","ему","ыми","ими","ать","ять","еть","ить","овать","евать","ывать","ивать","иться","аться","яться","еться","лся","лась","лось","лись","ние","ния","нию","нием","ний","тия","тие","тию","тием","ость","ости","остью","ство","ства","ству","ством","ный","ная","ное","ные","ного","ной","ному","ным","ных","ными","ая","яя","ое","ее","ые","ие","ой","ей","ом","ем","ам","ям","ах","ях","ов","ев","ий","ый","ь","ал","ял","ил","ул","ел","ла","ло","ли","ат","ят","ут","ют","ет","ит","а","я","о","е","у","ю","ы","и","й"];
+  for (const sfx of suffixes) {
+    if (w.endsWith(sfx) && w.length - sfx.length >= 3) { w = w.slice(0, -sfx.length); break; }
+  }
+  return w;
+}
+function buildStemPattern(word) {
+  const norm = normalizeText(word);
+  if (norm.includes(" ")) {
+    const parts = norm.split(/\s+/).filter(Boolean).map((p) => p.length <= 3 ? escapeRegExp(p) : escapeRegExp(stemRu(p)) + `[${WORD_CHAR}]*`);
+    return `${LEFT_BOUND}${parts.join("\\s+")}${RIGHT_BOUND}`;
+  }
+  if (norm.length <= 3 || /^[a-z0-9./-]+$/.test(norm)) return `${LEFT_BOUND}${escapeRegExp(norm)}${RIGHT_BOUND}`;
+  const st = stemRu(norm);
+  const tail = st.length === 3 ? `[${WORD_CHAR}]{0,3}` : `[${WORD_CHAR}]*`;
+  return `${LEFT_BOUND}${escapeRegExp(st)}${tail}${RIGHT_BOUND}`;
+}
+function buildExactPattern(phrase) {
+  return `${LEFT_BOUND}${escapeRegExp(normalizeText(phrase).trim()).replace(/\s+/g, "\\s+")}${RIGHT_BOUND}`;
+}
+function parseCustomKeywords(raw, useStemming = true) {
+  const tokens = [];
+  const re = /"([^"]+)"|([^",;\n]+)/g;
+  let m;
+  while ((m = re.exec(String(raw || ""))) !== null) {
+    if (m[1] !== undefined) {
+      const val = m[1].trim();
+      if (val) tokens.push({ raw: val, kind: "exact", label: `"${val}"`, pattern: buildExactPattern(val) });
+    } else if (m[2] !== undefined) {
+      const val = m[2].trim();
+      if (!val) continue;
+      if (val.endsWith("*") && val.length > 1) {
+        const base = normalizeText(val.slice(0, -1));
+        tokens.push({ raw: val, kind: "wild", label: `${base}*`, pattern: `${LEFT_BOUND}${escapeRegExp(base)}[${WORD_CHAR}]*${RIGHT_BOUND}` });
+      } else if (useStemming) {
+        const norm = normalizeText(val);
+        const st = (norm.length <= 3 || norm.includes(" ")) ? norm : stemRu(norm);
+        tokens.push({ raw: val, kind: norm.length <= 3 ? "exact" : "stem", label: norm.length <= 3 ? norm : `${st}*`, pattern: buildStemPattern(norm) });
+      } else {
+        tokens.push({ raw: val, kind: "exact", label: normalizeText(val), pattern: buildExactPattern(val) });
+      }
+    }
+  }
+  return tokens;
+}
+function buildCategoryPatterns(cat) {
+  const parts = [];
+  (cat.stem || []).forEach((w) => parts.push(buildStemPattern(w)));
+  (cat.exact || []).forEach((w) => parts.push(buildExactPattern(w)));
+  return parts;
+}
+function buildSearchSpecFromOptions(opts) {
+  const { kwMode = "rf", categories = RF_CATEGORIES, customKeywords = "", useStemming = true, ignoreNoise = true, requireAmount = false } = opts || {};
+  if (kwMode === "custom") {
+    const tokens = parseCustomKeywords(customKeywords, useStemming);
+    if (!tokens.length) return { error: "Введите хотя бы одно ключевое слово или фразу." };
+    const combined = `(?<kw>${tokens.map((t) => t.pattern).join("|")})`;
+    return { kwMode: "custom", tokens, source: combined, regex: new RegExp(combined, "gi"), ignoreNoise: false, requireAmount: false };
+  }
+  const kwParts = [];
+  categories.filter((c) => c.enabled).forEach((c) => kwParts.push(...buildCategoryPatterns(c)));
+  const pieces = [`(?<money>${AMOUNT_PATTERN_SRC})`];
+  if (kwParts.length) pieces.push(`(?<kw>${kwParts.join("|")})`);
+  const combined = pieces.join("|");
+  return { kwMode: "rf", source: combined, regex: new RegExp(combined, "gi"), ignoreNoise, requireAmount, hasKeywords: kwParts.length > 0 };
+}
+function stripNoiseForDetection(text) {
+  return String(text || "")
+    .replace(/(?:\+7|8)[\s\-()]?\(?\d{3}\)?[\s\-]?\d{3}[\s\-]?\d{2}[\s\-]?\d{2}/g, " ")
+    .replace(/\b\d{1,2}:\d{2}(?::\d{2})?\b/g, " ")
+    .replace(/\b\d{1,2}\.\d{1,2}\.\d{2,4}\b/g, " ")
+    .replace(/\b(?:19\d{2}|20[0-3]\d)\b/g, " ");
+}
+function parseMoneyMatch(raw) {
+  const s = normalizeText(raw).replace(/\u00A0/g, " ").trim();
+  const numMatch = s.match(/\d{1,3}(?:[\s.,]\d{3})+(?:[.,]\d{1,2})?|\d+(?:[.,]\d{1,2})?/);
+  if (!numMatch) return null;
+  let numStr = numMatch[0].replace(/\s+/g, "");
+  if (numStr.includes(",") && numStr.includes(".")) numStr = numStr.replace(/,/g, "");
+  else if (/,\d{3}$/.test(numStr) || /\.\d{3}$/.test(numStr)) numStr = numStr.replace(/[.,]/g, "");
+  else numStr = numStr.replace(",", ".");
+  let val = parseFloat(numStr);
+  if (!Number.isFinite(val)) return null;
+  if (/(?:млн|лям)/.test(s)) val *= 1000000;
+  else if (/(?:тыс|тыщ|тыр|т\.р\.?|(?<![a-zа-яё0-9])(?:к|k)(?![a-zа-яё0-9])|\d+(?:[.,]\d+)?\s*(?:к|k)(?![a-zа-яё0-9]))/.test(s)) val *= 1000;
+  let cur = "₽";
+  if (/(?:usdt|usdc|юсдт)/.test(s)) cur = "USDT";
+  else if (/(?:\$|usd|долл|бакс)/.test(s)) cur = "$";
+  else if (/(?:€|eur|евро)/.test(s)) cur = "€";
+  else if (/(?:£)/.test(s)) cur = "£";
+  else if (/(?:btc)/.test(s)) cur = "BTC";
+  else if (/(?:eth)/.test(s)) cur = "ETH";
+  else if (/(?:ton)/.test(s)) cur = "TON";
+  else if (/(?:cny|юан)/.test(s)) cur = "CNY";
+  else if (/(?:kzt|тенге)/.test(s)) cur = "KZT";
+  else if (/(?:aed|дирхам)/.test(s)) cur = "AED";
+  else if (/(?:byn)/.test(s)) cur = "BYN";
+  return { val, cur };
+}
+function detectCategories(text, categories = RF_CATEGORIES) {
+  const norm = normalizeText(text);
+  const found = [];
+  for (const cat of categories) {
+    if (!cat.enabled) continue;
+    if (new RegExp(buildCategoryPatterns(cat).join("|"), "i").test(norm)) found.push(cat.label.split(",")[0]);
+  }
+  return found;
+}
+function analyzeMessage(text, spec) {
+  const normOriginal = normalizeText(text);
+  const probe = spec.ignoreNoise ? stripNoiseForDetection(normOriginal) : normOriginal;
+  const re = new RegExp(spec.source, "gi");
+  let m, hasMoney = false, hasKw = false;
+  const amounts = [];
+  while ((m = re.exec(probe)) !== null) {
+    if (m.groups && m.groups.money) { hasMoney = true; const p = parseMoneyMatch(m.groups.money); if (p) amounts.push(p); }
+    else if (m.groups && m.groups.kw) hasKw = true;
+    if (m.index === re.lastIndex) re.lastIndex++;
+  }
+  const hit = spec.requireAmount ? hasMoney : (hasMoney || hasKw);
+  return { hit, hasMoney, hasKw, amounts, cats: (hit && spec.kwMode === "rf") ? detectCategories(text) : [] };
+}
+/* === KEYWORD_ENGINE_END === */
+(() => {
+  "use strict";
+  const $ = (id) => document.getElementById(id);
+  const safeStore = { get(k){try{return localStorage.getItem(k)}catch{return null}}, set(k,v){try{localStorage.setItem(k,v)}catch{}}, remove(k){try{localStorage.removeItem(k)}catch{}} };
+  function showToast(msg) { const el = $("toast"); el.textContent = msg; el.classList.add("show"); clearTimeout(showToast._t); showToast._t = setTimeout(() => el.classList.remove("show"), 2600); }
+  function escapeHtml(str) { return String(str).replace(/[&<>"']/g, (ch) => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[ch])); }
+  function setStatus(id, msg, type = "info") { const el = $(id); if (!msg) { el.classList.add("hidden"); el.textContent = ""; return; } el.textContent = msg; el.className = "status-box" + (type === "error" ? " error" : type === "ok" ? " ok" : ""); el.classList.remove("hidden"); }
+  function highlightText(text, spec) {
+    if (!spec || !spec.source) return escapeHtml(text).replace(/\n/g, "<br>");
+    const norm = normalizeText(text), re = new RegExp(spec.source, "gi"), spans = [];
+    let m;
+    while ((m = re.exec(norm)) !== null) {
+      if (m[0].length > 0) spans.push({ start: m.index, end: m.index + m[0].length, cls: (m.groups && m.groups.money) ? "money" : "kw" });
+      if (m.index === re.lastIndex) re.lastIndex++;
+    }
+    if (!spans.length) return escapeHtml(text).replace(/\n/g, "<br>");
+    let out = "", pos = 0;
+    for (const s of spans) { if (s.start < pos) continue; out += escapeHtml(text.slice(pos, s.start)) + `<span class="${s.cls}">${escapeHtml(text.slice(s.start, s.end))}</span>`; pos = s.end; }
+    return (out + escapeHtml(text.slice(pos))).replace(/\n/g, "<br>");
+  }
+  const formatDateRu = (d) => d.toLocaleDateString("ru-RU", { day:"2-digit", month:"2-digit", year:"numeric" });
+  const formatTimeRu = (d) => d.toLocaleTimeString("ru-RU", { hour:"2-digit", minute:"2-digit" });
+  const formatNum = (n) => new Intl.NumberFormat("ru-RU", { maximumFractionDigits: 2 }).format(n);
+  const DEMO_CHAT_TITLE = "Расчёты с Андреем (проект + быт)";
+  const DEMO_MESSAGES = [
+    { id:1, dt:"2024-03-10T10:15:00", dateObj:new Date("2024-03-10T10:15:00"), sender:"Андрей Соколов", out:false, text:"Привет! Как дела? Доделал макет за 2024 год?", media:"", service:false, replyTo:null, fwd:false },
+    { id:2, dt:"2024-03-10T10:17:00", dateObj:new Date("2024-03-10T10:17:00"), sender:"Вы", out:true, text:"Привет, да, почти. В 14:30 созвонимся?", media:"", service:false, replyTo:1, fwd:false },
+    { id:3, dt:"2024-03-10T10:18:00", dateObj:new Date("2024-03-10T10:18:00"), sender:"Андрей Соколов", out:false, text:"Ок, я в доме 125 на встрече, освобожусь к 14:20.", media:"", service:false, replyTo:null, fwd:false },
+    { id:4, dt:"2024-03-12T18:04:00", dateObj:new Date("2024-03-12T18:04:00"), sender:"Андрей Соколов", out:false, text:"Скинь, пожалуйста, предоплату 15 000 ₽ по СБП на Т-Банк, номер +7 999 123-45-67.", media:"", service:false, replyTo:null, fwd:false },
+    { id:5, dt:"2024-03-12T18:09:00", dateObj:new Date("2024-03-12T18:09:00"), sender:"Вы", out:true, text:"Перевёл 15 000 руб со Сбера, лови чек.", media:"[Фото]", service:false, replyTo:4, fwd:false },
+    { id:6, dt:"2024-03-12T18:10:00", dateObj:new Date("2024-03-12T18:10:00"), sender:"Андрей Соколов", out:false, text:"Пришло, спасибо! Завтра начну.", media:"", service:false, replyTo:null, fwd:false },
+    { id:7, dt:"2024-03-20T09:00:00", dateObj:new Date("2024-03-20T09:00:00"), sender:"Система", out:false, text:"Андрей Соколов закрепил сообщение", media:"", service:true, replyTo:null, fwd:false },
+    { id:8, dt:"2024-04-02T12:40:00", dateObj:new Date("2024-04-02T12:40:00"), sender:"Вы", out:true, text:"Погода отличная сегодня, пойдём гулять в парк?", media:"", service:false, replyTo:null, fwd:false },
+    { id:9, dt:"2024-04-02T12:45:00", dateObj:new Date("2024-04-02T12:45:00"), sender:"Андрей Соколов", out:false, text:"Давай ближе к вечеру, у меня сейчас созвон по проекту.", media:"[Голосовое]", service:false, replyTo:null, fwd:false },
+    { id:10, dt:"2024-05-15T16:22:00", dateObj:new Date("2024-05-15T16:22:00"), sender:"Андрей Соколов", out:false, text:"Слушай, можешь одолжить 30к до зп? Отдам 25 мая.", media:"", service:false, replyTo:null, fwd:false },
+    { id:11, dt:"2024-05-15T16:25:00", dateObj:new Date("2024-05-15T16:25:00"), sender:"Вы", out:true, text:"Без проблем, кинул на ВТБ 30 000р. Не торопись.", media:"", service:false, replyTo:10, fwd:false },
+    { id:12, dt:"2024-05-26T11:02:00", dateObj:new Date("2024-05-26T11:02:00"), sender:"Андрей Соколов", out:false, text:"Вернул долг 30 000 ₽ на Альфу. Проверь плиз.", media:"[Файл]", service:false, replyTo:11, fwd:false },
+    { id:13, dt:"2024-05-26T11:05:00", dateObj:new Date("2024-05-26T11:05:00"), sender:"Вы", out:true, text:"Да, упало на счёт, спасибо!", media:"", service:false, replyTo:null, fwd:false },
+    { id:14, dt:"2024-08-03T19:15:00", dateObj:new Date("2024-08-03T19:15:00"), sender:"Вы", out:true, text:"Нужен чек из «Мой налог» как самозанятый за июльский этап.", media:"", service:false, replyTo:null, fwd:false },
+    { id:15, dt:"2024-08-03T19:20:00", dateObj:new Date("2024-08-03T19:20:00"), sender:"Андрей Соколов", out:false, text:"Отправил чек и акт, сумма 48 500 руб.", media:"[Файл]", service:false, replyTo:14, fwd:false },
+    { id:16, dt:"2024-10-11T13:10:00", dateObj:new Date("2024-10-11T13:10:00"), sender:"Андрей Соколов", out:false, text:"Через Bybit p2p закинул 250 USDT (сеть TRC-20) за сервер и домен.", media:"", service:false, replyTo:null, fwd:false },
+    { id:17, dt:"2024-10-11T13:14:00", dateObj:new Date("2024-10-11T13:14:00"), sender:"Вы", out:true, text:"Принял 250 usdt, курс был около 96, позже зачтём в расчёты.", media:"", service:false, replyTo:16, fwd:false },
+    { id:18, dt:"2024-11-29T20:41:00", dateObj:new Date("2024-11-29T20:41:00"), sender:"Вы", out:true, text:"Завтра собираемся на даче, возьмёшь уголь?", media:"", service:false, replyTo:null, fwd:false },
+    { id:19, dt:"2024-11-29T20:44:00", dateObj:new Date("2024-11-29T20:44:00"), sender:"Андрей Соколов", out:false, text:"Да, куплю и потом скинешь пару косарей на Озон Банк.", media:"", service:false, replyTo:18, fwd:false },
+    { id:20, dt:"2024-12-18T15:30:00", dateObj:new Date("2024-12-18T15:30:00"), sender:"Андрей Соколов", out:false, text:"Переживаю, чтобы по 115-ФЗ не прилетело, давай лучше часть 200 $ наличкой при встрече.", media:"", service:false, replyTo:null, fwd:false },
+    { id:21, dt:"2024-12-18T15:35:00", dateObj:new Date("2024-12-18T15:35:00"), sender:"Вы", out:true, text:"Хорошо, 200$ кэшем отдам в пятницу, а остаток 4 200 ₽ закину по СБП.", media:"", service:false, replyTo:20, fwd:false },
+    { id:22, dt:"2025-01-09T10:00:00", dateObj:new Date("2025-01-09T10:00:00"), sender:"Вы", out:true, text:"С прошедшим Новым 2025 годом! Какие планы на январь?", media:"", service:false, replyTo:null, fwd:false },
+    { id:23, dt:"2025-01-09T10:08:00", dateObj:new Date("2025-01-09T10:08:00"), sender:"Андрей Соколов", out:false, text:"Взаимно! Закроем коммуналку и аренду офиса — там 12 000 руб с каждого.", media:"", service:false, replyTo:22, fwd:false },
+    { id:24, dt:"2025-01-09T10:15:00", dateObj:new Date("2025-01-09T10:15:00"), sender:"Вы", out:true, text:"", media:"[Фото]", service:false, replyTo:null, fwd:false }
+  ];
+  const state = { sourceType:"telegram", chatTitle:"", messages:[], mode:"filter", kwMode:"rf", onlyHits:false, resultBlocks:[], resultMessages:[], lastSpec:null, stats:{total:0,matched:0,shown:0,episodes:0,sums:{}}, tgClient:null, tgApiId:0, tgApiHash:"", tgPhone:"", tgPhoneCodeHash:"", tgDialogs:new Map(), tgModule:null, tgSessionsModule:null, stopFetch:false };
+  function saveFilterPrefs() {
+    safeStore.set("tg_prefs", JSON.stringify({ mode:state.mode, kwMode:state.kwMode, enabledCats:RF_CATEGORIES.filter(c=>c.enabled).map(c=>c.id), customKeywords:$("custom-keywords").value, useStemming:$("opt-use-stemming").checked, ignoreNoise:$("opt-ignore-noise").checked, requireAmount:$("opt-require-amount").checked, ctxSize:$("ctx-size").value }));
+  }
+  function loadFilterPrefs() {
+    const raw = safeStore.get("tg_prefs"); if (!raw) return;
+    try {
+      const p = JSON.parse(raw);
+      if (p.mode === "plain" || p.mode === "filter") selectMode(p.mode, false);
+      if (p.kwMode === "rf" || p.kwMode === "custom") selectKwMode(p.kwMode, false);
+      if (Array.isArray(p.enabledCats)) { const set = new Set(p.enabledCats); RF_CATEGORIES.forEach(c => { c.enabled = set.has(c.id); }); }
+      if (typeof p.customKeywords === "string") $("custom-keywords").value = p.customKeywords;
+      if (typeof p.useStemming === "boolean") $("opt-use-stemming").checked = p.useStemming;
+      if (typeof p.ignoreNoise === "boolean") $("opt-ignore-noise").checked = p.ignoreNoise;
+      if (typeof p.requireAmount === "boolean") $("opt-require-amount").checked = p.requireAmount;
+      if (p.ctxSize !== undefined) $("ctx-size").value = p.ctxSize;
+    } catch {}
+  }
+  function switchTab(tab) {
+    ["source","config","result","help"].forEach(t => { $("panel-" + t).classList.toggle("hidden", t !== tab); $("tab-" + t).classList.toggle("active", t === tab); });
+    window.scrollTo({ top:0, behavior:"smooth" });
+  }
+  document.querySelectorAll(".step-tab").forEach(btn => btn.addEventListener("click", () => { if (!btn.disabled) switchTab(btn.dataset.tab); }));
+  $("btn-open-help-inline").addEventListener("click", () => switchTab("help"));
+  $("btn-help-back").addEventListener("click", () => switchTab("source"));
+  $("btn-back-source").addEventListener("click", () => switchTab("source"));
+  $("btn-edit-config").addEventListener("click", () => switchTab("config"));
+  function selectSource(src) {
+    state.sourceType = src;
+    document.querySelectorAll(".source-card").forEach(el => el.classList.toggle("active", el.dataset.source === src));
+    ["telegram","file","demo"].forEach(p => $("source-pane-" + p).classList.toggle("hidden", p !== src));
+  }
+  document.querySelectorAll(".source-card").forEach(el => el.addEventListener("click", () => selectSource(el.dataset.source)));
+  $("btn-use-demo").addEventListener("click", () => { state.sourceType="demo"; state.chatTitle=DEMO_CHAT_TITLE; state.messages=DEMO_MESSAGES.slice(); $("current-source-label").textContent=`${state.chatTitle} (${state.messages.length} сообщ.)`; $("tab-config").disabled=false; switchTab("config"); });
+  function selectMode(mode, persist = true) { state.mode=mode; $("mode-filter").classList.toggle("active",mode==="filter"); $("mode-plain").classList.toggle("active",mode==="plain"); $("filter-options").classList.toggle("hidden",mode!=="filter"); if(persist) saveFilterPrefs(); }
+  $("mode-filter").addEventListener("click", () => selectMode("filter"));
+  $("mode-plain").addEventListener("click", () => selectMode("plain"));
+  function selectKwMode(kwMode, persist = true) { state.kwMode=kwMode; $("kwmode-rf").classList.toggle("active",kwMode==="rf"); $("kwmode-custom").classList.toggle("active",kwMode==="custom"); $("kw-pane-rf").classList.toggle("hidden",kwMode!=="rf"); $("kw-pane-custom").classList.toggle("hidden",kwMode!=="custom"); updatePreviews(); if(persist) saveFilterPrefs(); }
+  $("kwmode-rf").addEventListener("click", () => selectKwMode("rf"));
+  $("kwmode-custom").addEventListener("click", () => selectKwMode("custom"));
+  function renderCategoryChecks() {
+    const wrap = $("category-checks"); wrap.innerHTML = "";
+    RF_CATEGORIES.forEach(cat => {
+      const label = document.createElement("label"); label.className = "check-pill";
+      const cb = document.createElement("input"); cb.type = "checkbox"; cb.checked = cat.enabled; cb.dataset.catId = cat.id;
+      cb.addEventListener("change", () => { cat.enabled = cb.checked; updatePreviews(); saveFilterPrefs(); });
+      label.appendChild(cb); label.appendChild(document.createTextNode(` ${cat.label} (${cat.stem.length + cat.exact.length})`)); wrap.appendChild(label);
+    });
+  }
+  function updatePreviews() {
+    const spec = buildSearchSpecFromOptions({ kwMode:state.kwMode, categories:RF_CATEGORIES, customKeywords:$("custom-keywords").value, useStemming:$("opt-use-stemming").checked, ignoreNoise:$("opt-ignore-noise").checked, requireAmount:$("opt-require-amount").checked });
+    $("regex-preview-text").textContent = spec.error ? spec.error : spec.source;
+    const chipWrap = $("stem-preview"); chipWrap.innerHTML = "";
+    parseCustomKeywords($("custom-keywords").value, $("opt-use-stemming").checked).forEach(t => {
+      const chip = document.createElement("span"); chip.className = "stem-chip" + (t.kind==="exact"?" exact":t.kind==="wild"?" wild":""); chip.textContent = t.label; chip.title = `Ввод: ${t.raw}`; chipWrap.appendChild(chip);
+    });
+  }
+  ["custom-keywords","opt-use-stemming","opt-ignore-noise","opt-require-amount","ctx-size"].forEach(id => { $(id).addEventListener("input",()=>{updatePreviews();saveFilterPrefs();}); $(id).addEventListener("change",()=>{updatePreviews();saveFilterPrefs();}); });
+  const dropzone = $("file-dropzone"), fileInput = $("file-input");
+  dropzone.addEventListener("click", () => fileInput.click());
+  dropzone.addEventListener("dragover", e => { e.preventDefault(); dropzone.classList.add("dragover"); });
+  dropzone.addEventListener("dragleave", () => dropzone.classList.remove("dragover"));
+  dropzone.addEventListener("drop", e => { e.preventDefault(); dropzone.classList.remove("dragover"); if (e.dataTransfer.files && e.dataTransfer.files[0]) handleUploadedFile(e.dataTransfer.files[0]); });
+  fileInput.addEventListener("change", () => { if (fileInput.files && fileInput.files[0]) handleUploadedFile(fileInput.files[0]); });
+  function extractTelegramText(f) { return typeof f === "string" ? f : Array.isArray(f) ? f.map(p => typeof p === "string" ? p : (p && p.text ? p.text : "")).join("") : ""; }
+  async function handleUploadedFile(file) {
+    try {
+      const content = await file.text(); let parsed = [], title = file.name.replace(/\.(json|txt)$/i, "");
+      if (file.name.toLowerCase().endsWith(".json") || content.trim().startsWith("{")) {
+        const data = JSON.parse(content); if (data.name) title = data.name;
+        const arr = Array.isArray(data.messages) ? data.messages : Array.isArray(data) ? data : [];
+        parsed = arr.map((m, idx) => {
+          const dtRaw = m.date || m.date_unixtime || Date.now();
+          const dateObj = typeof dtRaw === "number" ? new Date(dtRaw > 1e12 ? dtRaw : dtRaw * 1000) : new Date(dtRaw);
+          let media = "";
+          if (m.photo) media = "[Фото]"; else if (m.media_type === "voice_message") media = "[Голосовое]"; else if (m.media_type === "video_message") media = "[Кружочек]"; else if (m.media_type === "video_file") media = "[Видео]"; else if (m.media_type === "sticker") media = "[Стикер]"; else if (m.file) media = "[Файл]";
+          const isService = m.type === "service";
+          return { id:m.id||idx+1, dt:Number.isNaN(dateObj.getTime())?new Date().toISOString():dateObj.toISOString(), dateObj:Number.isNaN(dateObj.getTime())?new Date():dateObj, sender:isService?"Система":(m.from||m.actor||"Участник"), out:false, text:extractTelegramText(m.text)||(isService&&m.action?m.action:""), media, service:isService, replyTo:m.reply_to_message_id||null, fwd:Boolean(m.forwarded_from) };
+        });
+      } else {
+        parsed = content.split(/\r?\n/).filter(l => l.trim().length > 0).map((line, idx) => ({ id:idx+1, dt:new Date().toISOString(), dateObj:new Date(), sender:"Строка "+(idx+1), out:false, text:line, media:"", service:false, replyTo:null, fwd:false }));
+      }
+      if (!parsed.length) { setStatus("file-status","Файл прочитан, но сообщений не найдено.","error"); return; }
+      state.sourceType="file"; state.chatTitle=title; state.messages=parsed; $("current-source-label").textContent=`${state.chatTitle} (${state.messages.length} сообщ.)`; $("tab-config").disabled=false;
+      setStatus("file-status",`Загружено сообщений: ${parsed.length}. Переходим к настройкам...`,"ok"); setTimeout(()=>switchTab("config"),400);
+    } catch (e) { setStatus("file-status","Не удалось разобрать файл: "+e.message,"error"); }
+  }
+  function clearSavedAuth() { safeStore.remove("tg_session"); safeStore.remove("tg_api_id"); safeStore.remove("tg_api_hash"); safeStore.remove("tg_phone"); }
+  function restoreAuthFields() {
+    if (safeStore.get("tg_remember") === "0") { $("opt-remember").checked = false; return; }
+    if (safeStore.get("tg_api_id")) $("api-id").value = safeStore.get("tg_api_id");
+    if (safeStore.get("tg_api_hash")) $("api-hash").value = safeStore.get("tg_api_hash");
+    if (safeStore.get("tg_phone")) $("phone").value = safeStore.get("tg_phone");
+    if (safeStore.get("tg_session")) $("btn-tg-logout").classList.remove("hidden");
+  }
+  $("opt-remember").addEventListener("change", () => { const c = $("opt-remember").checked; safeStore.set("tg_remember", c?"1":"0"); if (!c) { clearSavedAuth(); $("btn-tg-logout").classList.add("hidden"); showToast("Сохранённые ключи и сессия удалены"); } });
+  async function loadGramJS() {
+    if (state.tgModule && state.tgSessionsModule) return;
+    setStatus("auth-status","Загрузка браузерного модуля Telegram (GramJS)...");
+    try { const [tgMod, sessMod] = await Promise.all([import("https://esm.sh/telegram@2.26.22"), import("https://esm.sh/telegram@2.26.22/sessions")]); state.tgModule=tgMod; state.tgSessionsModule=sessMod; }
+    catch { throw new Error("Не удалось загрузить GramJS с esm.sh. Откройте страницу по HTTPS (GitHub Pages) или через локальный сервер http://localhost."); }
+  }
+  async function ensureTgClient(apiId, apiHash, sessionStr = "") {
+    await loadGramJS();
+    const client = new state.tgModule.TelegramClient(new state.tgSessionsModule.StringSession(sessionStr), Number(apiId), apiHash, { connectionRetries:5, useWSS:true });
+    await client.connect(); state.tgClient = client; return client;
+  }
+  async function loadTgDialogs() {
+    setStatus("auth-status","Загрузка списка чатов...");
+    try {
+      const dialogs = await state.tgClient.getDialogs({ limit:80 }); const select = $("chat-select"); select.innerHTML = ""; state.tgDialogs.clear();
+      dialogs.forEach((d, idx) => { const opt = document.createElement("option"); opt.value = String(idx); opt.textContent = d.title || d.name || "Без названия"; select.appendChild(opt); state.tgDialogs.set(String(idx), { entity:d.entity, title:opt.textContent }); });
+      $("tg-chat-picker").classList.remove("hidden"); $("btn-tg-logout").classList.remove("hidden");
+      setStatus("auth-status",`Подключено! Доступно чатов: ${dialogs.length}. Выберите нужный и нажмите «Выгрузить».`,"ok");
+    } catch (e) { $("tg-chat-picker").classList.remove("hidden"); setStatus("auth-status","Список чатов не загрузился, введите @username вручную: "+(e.message||e),"error"); }
+  }
+  window.addEventListener("DOMContentLoaded", async () => {
+    if ($("opt-remember").checked) {
+      const s = safeStore.get("tg_session"), id = safeStore.get("tg_api_id"), h = safeStore.get("tg_api_hash");
+      if (s && id && h && location.protocol.startsWith("http")) {
+        try { setStatus("auth-status","Восстановление сохранённой сессии..."); const c = await ensureTgClient(id, h, s); if (await c.checkAuthorization()) { state.tgApiId=Number(id); state.tgApiHash=h; await loadTgDialogs(); return; } }
+        catch { setStatus("auth-status",""); }
+      }
+    }
+  });
+  $("btn-tg-send-code").addEventListener("click", async () => {
+    const apiId = $("api-id").value.trim(), apiHash = $("api-hash").value.trim(), phone = $("phone").value.trim();
+    if (!apiId || !apiHash || !phone) { setStatus("auth-status","Заполните API ID, API Hash и номер телефона.","error"); return; }
+    const rem = $("opt-remember").checked; safeStore.set("tg_remember", rem?"1":"0");
+    if (rem) { safeStore.set("tg_api_id",apiId); safeStore.set("tg_api_hash",apiHash); safeStore.set("tg_phone",phone); } else clearSavedAuth();
+    state.tgApiId=Number(apiId); state.tgApiHash=apiHash; state.tgPhone=phone; $("btn-tg-send-code").disabled=true;
+    try {
+      const ss = rem ? (safeStore.get("tg_session")||"") : ""; const client = await ensureTgClient(apiId, apiHash, ss);
+      if (ss && await client.checkAuthorization()) { await loadTgDialogs(); return; }
+      const res = await client.sendCode({ apiId:Number(apiId), apiHash }, phone); state.tgPhoneCodeHash = res.phoneCodeHash;
+      $("tg-step-creds").classList.add("hidden"); $("tg-step-code").classList.remove("hidden"); setStatus("auth-status","Код подтверждения отправлен в приложение Telegram.","ok");
+    } catch (err) { setStatus("auth-status","Ошибка подключения: "+(err.message||err),"error"); }
+    finally { $("btn-tg-send-code").disabled=false; }
+  });
+  $("btn-tg-cancel-code").addEventListener("click", () => { $("tg-step-code").classList.add("hidden"); $("tg-step-creds").classList.remove("hidden"); setStatus("auth-status",""); });
+  $("btn-tg-sign-in").addEventListener("click", async () => {
+    const code = $("phone-code").value.trim(), password = $("tg-password").value;
+    if (!code) { setStatus("auth-status","Введите код подтверждения.","error"); return; }
+    $("btn-tg-sign-in").disabled=true; setStatus("auth-status","Проверка кода...");
+    try {
+      const { Api } = state.tgModule;
+      try { await state.tgClient.invoke(new Api.auth.SignIn({ phoneNumber:state.tgPhone, phoneCodeHash:state.tgPhoneCodeHash, phoneCode:code })); }
+      catch (e) {
+        if (String(e.errorMessage||e.message||"").includes("SESSION_PASSWORD_NEEDED")) {
+          if (!password) { setStatus("auth-status","У вас включён облачный пароль 2FA — введите его выше и нажмите «Подтвердить вход».","error"); return; }
+          await state.tgClient.signInWithPassword({ apiId:state.tgApiId, apiHash:state.tgApiHash }, { password:async()=>password, onError:(err)=>{throw err;} });
+        } else throw e;
+      }
+      if ($("opt-remember").checked) safeStore.set("tg_session", state.tgClient.session.save());
+      $("tg-step-code").classList.add("hidden"); $("tg-step-creds").classList.remove("hidden"); await loadTgDialogs();
+    } catch (err) { setStatus("auth-status","Ошибка входа: "+(err.message||err),"error"); }
+    finally { $("btn-tg-sign-in").disabled=false; }
+  });
+  $("btn-tg-refresh-chats").addEventListener("click", () => { if (state.tgClient) loadTgDialogs(); });
+  async function doLogout() {
+    if (state.tgClient && state.tgModule && state.tgModule.Api) { try { await state.tgClient.invoke(new state.tgModule.Api.auth.LogOut()); } catch {} }
+    clearSavedAuth(); state.tgClient=null; state.tgDialogs.clear(); $("tg-chat-picker").classList.add("hidden"); $("btn-tg-logout").classList.add("hidden"); $("phone-code").value=""; $("tg-password").value=""; setStatus("auth-status","Сессия удалена из браузера.","ok");
+  }
+  $("btn-tg-logout").addEventListener("click", doLogout);
+  $("btn-tg-logout-2").addEventListener("click", doLogout);
+  $("btn-tg-stop").addEventListener("click", () => { state.stopFetch=true; $("btn-tg-stop").disabled=true; $("tg-progress-title").textContent="Остановка — сохраняем уже загруженные сообщения..."; });
+  $("btn-tg-fetch").addEventListener("click", async () => {
+    if (!state.tgClient) { setStatus("auth-status","Сначала подключитесь к Telegram.","error"); return; }
+    const custom = $("custom-chat").value.trim(), chosen = state.tgDialogs.get($("chat-select").value);
+    const entity = custom || (chosen ? chosen.entity : null), title = custom || (chosen ? chosen.title : "Telegram чат");
+    if (!entity) { setStatus("auth-status","Выберите чат или введите @username.","error"); return; }
+    const df = $("tg-date-from").value, dt = $("tg-date-to").value;
+    const tsFrom = df ? Math.floor(new Date(df+"T00:00:00").getTime()/1000) : 0;
+    const tsTo = dt ? Math.floor(new Date(dt+"T23:59:59").getTime()/1000) : Infinity;
+    state.stopFetch=false; $("btn-tg-fetch").disabled=true; $("btn-tg-stop").disabled=false; $("tg-progress-wrap").classList.remove("hidden"); $("tg-progress-title").textContent=`Выгрузка: ${title}`; $("tg-progress-text").textContent="Запрос первых сообщений..."; setStatus("auth-status","");
+    const msgs = []; let count = 0;
+    try {
+      for await (const msg of state.tgClient.iterMessages(entity, { limit:undefined })) {
+        if (state.stopFetch) break;
+        count++;
+        if (count % 50 === 0 || count === 1) $("tg-progress-text").textContent = `Прочитано: ${count} | Сохранено: ${msgs.length} | Дата: ${new Date(msg.date*1000).toLocaleDateString("ru-RU")}`;
+        if (msg.date > tsTo) continue; if (msg.date < tsFrom) break;
+        let media = "";
+        if (msg.photo) media="[Фото]"; else if (msg.voice) media="[Голосовое]"; else if (msg.videoNote) media="[Кружочек]"; else if (msg.video) media="[Видео]"; else if (msg.sticker) media="[Стикер]"; else if (msg.document) media="[Файл]";
+        const sender = msg.out ? "Вы" : (msg.sender ? ([msg.sender.firstName, msg.sender.lastName].filter(Boolean).join(" ") || msg.sender.title || "Собеседник") : "Собеседник");
+        const dateObj = new Date(msg.date * 1000);
+        msgs.push({ id:msg.id, dt:dateObj.toISOString(), dateObj, sender, out:Boolean(msg.out), text:msg.message||"", media, service:Boolean(msg.action), replyTo:msg.replyTo?msg.replyTo.replyToMsgId:null, fwd:Boolean(msg.fwdFrom) });
+      }
+      msgs.reverse(); state.sourceType="telegram"; state.chatTitle=title; state.messages=msgs; $("current-source-label").textContent=`${state.chatTitle} (${state.messages.length} сообщ.)`; $("tab-config").disabled=false;
+      setStatus("auth-status",`Сохранено сообщений: ${msgs.length}${state.stopFetch?" (остановлено вручную)":""}. Переходим к настройкам...`,"ok");
+      if (df) $("date-from").value=df; if (dt) $("date-to").value=dt; setTimeout(()=>switchTab("config"),450);
+    } catch (err) {
+      if (msgs.length) { msgs.reverse(); state.sourceType="telegram"; state.chatTitle=title; state.messages=msgs; $("current-source-label").textContent=`${state.chatTitle} (${state.messages.length} сообщ.)`; $("tab-config").disabled=false; setStatus("auth-status",`Прервано ошибкой (${err.message||err}), но сохранено ${msgs.length} сообщений.`,"error"); }
+      else setStatus("auth-status","Ошибка выгрузки: "+(err.message||err),"error");
+    } finally { $("tg-progress-wrap").classList.add("hidden"); $("btn-tg-fetch").disabled=false; }
+  });
+  function runExportAndFilter() {
+    setStatus("config-status",""); saveFilterPrefs();
+    const df = $("date-from").value, dt = $("date-to").value;
+    const tsFrom = df ? new Date(df+"T00:00:00").getTime() : -Infinity, tsTo = dt ? new Date(dt+"T23:59:59").getTime() : Infinity;
+    const senderFilter = $("sender-filter").value, stripMedia = $("opt-strip-media").checked, keepTags = $("opt-keep-media-tags").checked, skipEmpty = $("opt-skip-empty").checked, skipService = $("opt-skip-service").checked, showReply = $("opt-show-reply").checked;
+    const prepared = [];
+    for (const m of state.messages) {
+      const t = m.dateObj.getTime(); if (t < tsFrom || t > tsTo) continue;
+      if (skipService && m.service) continue; if (senderFilter==="me"&&!m.out) continue; if (senderFilter==="other"&&m.out) continue;
+      const displayMedia = (!stripMedia && m.media) ? m.media : (stripMedia && keepTags && m.media) ? m.media : "";
+      const textClean = (m.text || "").trim(); if (skipEmpty && !textClean && !displayMedia) continue;
+      prepared.push({ id:m.id, dateObj:m.dateObj, dateOnly:formatDateRu(m.dateObj), dtStr:`${formatDateRu(m.dateObj)} ${formatTimeRu(m.dateObj)}`, sender:m.sender, out:m.out, media:displayMedia, text:textClean, replyTo:showReply?m.replyTo:null, fwd:showReply?m.fwd:false, matched:false, cats:[], amounts:[] });
+    }
+    if (state.mode === "plain") {
+      state.resultMessages=prepared; state.resultBlocks=prepared.length?[prepared]:[]; state.lastSpec=null; state.stats={total:state.messages.length,matched:prepared.length,shown:prepared.length,episodes:prepared.length?1:0,sums:{}};
+      renderResult(null); $("tab-result").disabled=false; switchTab("result"); return;
+    }
+    const spec = buildSearchSpecFromOptions({ kwMode:state.kwMode, categories:RF_CATEGORIES, customKeywords:$("custom-keywords").value, useStemming:$("opt-use-stemming").checked, ignoreNoise:$("opt-ignore-noise").checked, requireAmount:$("opt-require-amount").checked });
+    if (spec.error) { setStatus("config-status",spec.error,"error"); return; }
+    const ctxSize = Math.max(0, Math.min(20, parseInt($("ctx-size").value,10)||0)), matchedIndices = new Set(), sums = {}; let hitCount = 0;
+    prepared.forEach((item, i) => {
+      const res = analyzeMessage([item.media, item.text].filter(Boolean).join(" "), spec);
+      if (res.hit) { item.matched=true; item.cats=res.cats; item.amounts=res.amounts; hitCount++; res.amounts.forEach(({val,cur})=>{sums[cur]=(sums[cur]||0)+val;}); for(let j=Math.max(0,i-ctxSize);j<=Math.min(prepared.length-1,i+ctxSize);j++) matchedIndices.add(j); }
+    });
+    const sortedIdx = Array.from(matchedIndices).sort((a,b)=>a-b), blocks = []; let cur = [], prev = null;
+    for (const idx of sortedIdx) { if (prev !== null && idx > prev + 1) { blocks.push(cur); cur = []; } cur.push(prepared[idx]); prev = idx; }
+    if (cur.length) blocks.push(cur);
+    state.resultBlocks=blocks; state.resultMessages=sortedIdx.map(i=>prepared[i]); state.lastSpec=spec; state.stats={total:prepared.length,matched:hitCount,shown:sortedIdx.length,episodes:blocks.length,sums};
+    renderResult(spec); $("tab-result").disabled=false; switchTab("result");
+  }
+  $("btn-run").addEventListener("click", runExportAndFilter);
+  function renderResult(spec) {
+    const grid = $("stats-grid"); grid.innerHTML = ""; const tiles = [];
+    if (state.mode === "plain") { tiles.push({label:"Сообщений в выгрузке",val:String(state.stats.shown)},{label:"Всего в источнике",val:String(state.stats.total)},{label:"Режим",val:"Без медиа"}); }
+    else {
+      tiles.push({label:"Эпизодов найдено",val:String(state.stats.episodes)},{label:"Совпадений",val:`${state.stats.matched} из ${state.stats.total}`});
+      if (spec && spec.kwMode === "rf") { const se = Object.entries(state.stats.sums); if (se.length) se.forEach(([c,t])=>tiles.push({label:`Оценка суммы (${c})`,val:`${formatNum(t)} ${c}`,isMoney:true})); else tiles.push({label:"Суммы в тексте",val:"Не обнаружены"}); }
+      else tiles.push({label:"Словарь",val:"Свой список"});
+    }
+    tiles.forEach(t => { const d = document.createElement("div"); d.className="stat-tile"; d.innerHTML=`<div class="stat-label">${escapeHtml(t.label)}</div><div class="stat-value${t.isMoney?" money-col":""}">${escapeHtml(t.val)}</div>`; grid.appendChild(d); });
+    $("btn-toggle-ctx").classList.toggle("hidden", state.mode==="plain"); $("btn-toggle-ctx").textContent = state.onlyHits?"Показать с контекстом":"Только совпадения"; renderBlocks(spec);
+  }
+  function renderBlocks(spec) {
+    const container = $("result-content"), q = $("live-search").value.trim().toLowerCase(); container.innerHTML = "";
+    if (!state.resultBlocks.length) { container.innerHTML = `<div class="card empty-state">По выбранным параметрам ничего не найдено. Попробуйте расширить даты или изменить ключевые слова.</div>`; return; }
+    let rc = 0;
+    state.resultBlocks.forEach(block => {
+      const vm = block.filter(m => !(state.mode==="filter"&&state.onlyHits&&!m.matched)); if (!vm.length) return;
+      if (q && !vm.map(m=>`${m.sender} ${m.dtStr} ${m.media} ${m.text}`).join(" ").toLowerCase().includes(q)) return;
+      rc++;
+      const d1=vm[0].dateOnly, d2=vm[vm.length-1].dateOnly, range=d1===d2?d1:`${d1} — ${d2}`, cats=Array.from(new Set(vm.flatMap(m=>m.cats))).slice(0,4);
+      const div = document.createElement("div"); div.className="block";
+      let html = `<div class="block-header"><span>${state.mode==="plain"?`История: ${escapeHtml(state.chatTitle)} (${range})`:range}</span><span class="block-cats">${cats.map(c=>`<span class="cat-tag">${escapeHtml(c)}</span>`).join("")}</span></div>`;
+      vm.forEach(m => {
+        html += `<div class="msg${state.mode==="filter"&&m.matched?" hit":""}"><div class="meta"><span class="sender${m.out?" me":""}">${escapeHtml(m.sender)}</span> • ${escapeHtml(m.dtStr)}${m.replyTo?` • ответ на #${m.replyTo}`:""}${m.fwd?" • переслано":""}</div><div>${m.media?`<span class="media-tag">${escapeHtml(m.media)}</span>`:""}${state.mode==="filter"?highlightText(m.text,spec):escapeHtml(m.text).replace(/\n/g,"<br>")}</div></div>`;
+      });
+      div.innerHTML = html; container.appendChild(div);
+    });
+    if (!rc) container.innerHTML = `<div class="card empty-state">Нет сообщений, подходящих под поиск «${escapeHtml($("live-search").value)}».</div>`;
+  }
+  $("live-search").addEventListener("input", () => renderBlocks(state.lastSpec));
+  $("btn-toggle-ctx").addEventListener("click", () => { state.onlyHits=!state.onlyHits; $("btn-toggle-ctx").textContent=state.onlyHits?"Показать с контекстом":"Только совпадения"; renderBlocks(state.lastSpec); });
+  function triggerDownload(content, filename, mime) { const b=new Blob([content],{type:mime}), u=URL.createObjectURL(b), a=document.createElement("a"); a.href=u; a.download=filename; document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(u),1000); showToast(`Скачан файл: ${filename}`); }
+  function safeFileSlug() { return ((state.chatTitle||"telegram_chat").toLowerCase().replace(/[^a-zа-яё0-9]+/gi,"_").replace(/^_+|_+$/g,"").slice(0,40)||"telegram_chat") + (state.mode==="filter"?"_filtered":"_history"); }
+  $("btn-dl-txt").addEventListener("click", () => {
+    const lines = [`Чат: ${state.chatTitle}`,`Режим: ${state.mode==="filter"?"Фильтрация по ключевым словам":"История без медиа"}`,`Сообщений: ${state.stats.shown}`,"=".repeat(50),""];
+    state.resultBlocks.forEach((b,bi) => {
+      if (state.mode==="filter") { const d1=b[0].dateOnly, d2=b[b.length-1].dateOnly; lines.push(`--- Эпизод ${bi+1} (${d1===d2?d1:d1+" — "+d2}) ---`); }
+      b.forEach(m => { if(state.mode==="filter"&&state.onlyHits&&!m.matched) return; lines.push(`${state.mode==="filter"&&m.matched?"★ ":""}[${m.dtStr}] ${m.sender}: ${m.media?m.media+" ":""}${m.text}`); });
+      lines.push("");
+    });
+    triggerDownload(lines.join("\n"), `${safeFileSlug()}.txt`, "text/plain;charset=utf-8");
+  });
+  $("btn-dl-csv").addEventListener("click", () => {
+    const esc = v => `"${String(v??"").replace(/"/g,'""')}"`, rows = [["Дата и время","Отправитель","Совпадение","Категории","Медиа","Текст"]];
+    state.resultMessages.forEach(m => { if(state.mode==="filter"&&state.onlyHits&&!m.matched) return; rows.push([m.dtStr,m.sender,m.matched?"Да":"Нет",m.cats.join("; "),m.media,m.text]); });
+    triggerDownload("\uFEFF"+rows.map(r=>r.map(esc).join(";")).join("\r\n"), `${safeFileSlug()}.csv`, "text/csv;charset=utf-8");
+  });
+  $("btn-dl-json").addEventListener("click", () => {
+    triggerDownload(JSON.stringify({ chat:state.chatTitle, mode:state.mode, keywordMode:state.mode==="filter"?state.kwMode:null, exportedAt:new Date().toISOString(), stats:state.stats, messages:state.resultMessages.filter(m=>!(state.mode==="filter"&&state.onlyHits&&!m.matched)).map(m=>({id:m.id,date:m.dtStr,sender:m.sender,matched:m.matched,categories:m.cats,amounts:m.amounts,media:m.media||null,text:m.text})) }, null, 2), `${safeFileSlug()}.json`, "application/json;charset=utf-8");
+  });
+  $("btn-dl-html").addEventListener("click", () => {
+    const full = `<!DOCTYPE html><html lang="ru"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>${escapeHtml(state.chatTitle)} — отчёт</title><style>${document.querySelector("style").innerHTML}</style></head><body><div class="app"><div class="sticky-bar"><div style="font-weight:700;font-size:15px;margin-bottom:8px;">${escapeHtml(state.chatTitle)}</div><div class="stats-grid">${$("stats-grid").innerHTML}</div><input type="text" id="s" placeholder="Поиск по отчёту..." onkeyup="document.querySelectorAll('.block').forEach(function(b){b.style.display=b.innerText.toLowerCase().includes(this.value.toLowerCase())?'':'none';}.bind(this))"></div>${$("result-content").innerHTML}</div></body></html>`;
+    triggerDownload(full, `${safeFileSlug()}.html`, "text/html;charset=utf-8");
+  });
+  restoreAuthFields(); loadFilterPrefs(); renderCategoryChecks(); updatePreviews();
+})();
+</script>
+</body>
+</html>
