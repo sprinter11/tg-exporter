@@ -1097,22 +1097,22 @@ function extractExchangeRate(text, byCur) {
 
   const tgLog = (...args) => console.info("[tg-exporter]", ...args);
   const tgErr = (...args) => console.error("[tg-exporter]", ...args);
-  const GRAMJS_URLS = [
-    "https://esm.sh/telegram@2.26.22?bundle&target=es2022",
-    "https://esm.sh/telegram@2.26.22?bundle"
+  const TELEGROTO_URLS = [
+    "https://esm.sh/teleproto@1.237.0?bundle&target=es2022",
+    "https://cdn.jsdelivr.net/npm/teleproto@1.237.0/+esm"
   ];
-  async function loadGramJS() {
+  async function loadTeleproto() {
     if (state.tgModule) return;
-    setStatus("auth-status","Загрузка браузерного модуля Telegram (GramJS)...");
+    setStatus("auth-status","Загрузка браузерного модуля Telegram (teleproto)...");
     let lastErr = null;
-    for (const url of GRAMJS_URLS) {
+    for (const url of TELEGROTO_URLS) {
       try {
-        tgLog("Загрузка GramJS:", url);
+        tgLog("Загрузка teleproto:", url);
         const tgMod = await import(url);
         const root = (tgMod && tgMod.TelegramClient) ? tgMod : (tgMod && tgMod.default && tgMod.default.TelegramClient ? tgMod.default : tgMod);
         const sessionsMod = root.sessions || tgMod.sessions || (tgMod.default && tgMod.default.sessions) || null;
         const helpersMod = root.Helpers || tgMod.Helpers || (tgMod.default && tgMod.default.Helpers) || null;
-        tgLog("GramJS загружен:", {
+        tgLog("teleproto загружен:", {
           hasClient: Boolean(root && root.TelegramClient),
           hasApi: Boolean(root && root.Api),
           hasStringSession: Boolean(sessionsMod && sessionsMod.StringSession),
@@ -1125,13 +1125,13 @@ function extractExchangeRate(text, byCur) {
         return;
       } catch (e) {
         lastErr = e;
-        tgErr("Не удалось загрузить/проверить GramJS из", url, e);
+        tgErr("Не удалось загрузить/проверить teleproto из", url, e);
       }
     }
-    throw new Error("Не удалось загрузить GramJS с esm.sh: " + (lastErr && lastErr.message ? lastErr.message : lastErr) + ". Откройте страницу по HTTPS (GitHub Pages) или через локальный сервер.");
+    throw new Error("Не удалось загрузить teleproto с CDN: " + (lastErr && lastErr.message ? lastErr.message : lastErr) + ". Откройте страницу по HTTPS (GitHub Pages) или через локальный сервер.");
   }
   async function ensureTgClient(apiId, apiHash, sessionStr = "") {
-    await loadGramJS();
+    await loadTeleproto();
     const TelegramClientCtor = state.tgModule.TelegramClient;
     const StringSessionCtor = (state.tgSessionsModule && state.tgSessionsModule.StringSession) || null;
     const sessionArg = StringSessionCtor ? new StringSessionCtor(sessionStr) : String(sessionStr || "");
@@ -1140,7 +1140,7 @@ function extractExchangeRate(text, byCur) {
       sessionType: StringSessionCtor ? "StringSession" : "string",
       hasSavedSession: Boolean(sessionStr)
     });
-    const client = new TelegramClientCtor(sessionArg, Number(apiId), apiHash, { connectionRetries:5, useWSS:true });
+    const client = new TelegramClientCtor(sessionArg, Number(apiId), apiHash, { connectionRetries:5 });
     tgLog("Вызов client.connect()...");
     await client.connect();
     tgLog("client.connect() успешно завершён");
