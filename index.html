@@ -1,23 +1,59 @@
 <!DOCTYPE html>
-<html lang="ru">
+<html lang="ru" data-theme="dark">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Экспорт и анализ чатов Telegram</title>
 <style>
-  :root {
+  :root,
+  [data-theme="dark"] {
+    --primary: #29a9eb;
+    --primary-dark: #1d8ec9;
+    --primary-soft: rgba(41, 169, 235, 0.14);
+    --bg: #0f141a;
+    --card: #171f29;
+    --surface: #1e2835;
+    --sticky-bg: rgba(23, 31, 41, 0.96);
+    --border: #2c3949;
+    --text: #e6edf3;
+    --muted: #93a4b7;
+    --success: #4ade80;
+    --success-bg: rgba(34, 197, 94, 0.14);
+    --warn: #facc15;
+    --warn-bg: rgba(250, 204, 21, 0.11);
+    --warn-border: #eab308;
+    --danger: #f87171;
+    --danger-bg: rgba(239, 68, 68, 0.14);
+    --kw-bg: rgba(56, 189, 248, 0.22);
+    --kw-text: #bae6fd;
+    --money-bg: rgba(34, 197, 94, 0.24);
+    --money-text: #bbf7d0;
+    --cash-bg: rgba(251, 146, 60, 0.2);
+    --cash-text: #fed7aa;
+    --cash-border: rgba(251, 146, 60, 0.45);
+    --code-bg: #263242;
+    --secondary-bg: #253140;
+    --secondary-hover: #2f3e51;
+    --input-bg: #121922;
+    --input-border: #334254;
+    --radius: 14px;
+    --shadow: 0 4px 16px rgba(0, 0, 0, 0.28);
+  }
+
+  [data-theme="light"] {
     --primary: #0088cc;
     --primary-dark: #006da3;
     --primary-soft: #e6f4fb;
     --bg: #f1f4f8;
     --card: #ffffff;
     --surface: #f7f9fc;
+    --sticky-bg: rgba(255, 255, 255, 0.96);
     --border: #dfe5ec;
     --text: #182230;
     --muted: #5f6c7b;
     --success: #0d7a3f;
     --success-bg: #e7f6ed;
-    --warn: #9a6700;
+    --warn: #8a5a00;
     --warn-bg: #fff8db;
     --warn-border: #f0b429;
     --danger: #b42318;
@@ -26,131 +62,316 @@
     --kw-text: #004c99;
     --money-bg: #d9f7be;
     --money-text: #135200;
-    --radius: 14px;
+    --cash-bg: #fff0e5;
+    --cash-text: #9a3412;
+    --cash-border: #fdba74;
+    --code-bg: #eef2f6;
+    --secondary-bg: #e8edf3;
+    --secondary-hover: #dae2eb;
+    --input-bg: #ffffff;
+    --input-border: #cbd5e1;
     --shadow: 0 2px 10px rgba(24, 34, 48, 0.06);
   }
+
   * { box-sizing: border-box; }
   html, body { margin: 0; padding: 0; }
-  body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Inter", "Helvetica Neue", Arial, sans-serif; background: var(--bg); color: var(--text); line-height: 1.45; -webkit-font-smoothing: antialiased; }
-  .app { max-width: 960px; margin: 0 auto; padding: 16px 14px 48px; }
-  .topbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 14px; flex-wrap: wrap; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Inter", "Helvetica Neue", Arial, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.45;
+    -webkit-font-smoothing: antialiased;
+    transition: background 0.15s, color 0.15s;
+  }
+
+  .app { max-width: 960px; margin: 0 auto; padding: 14px 12px 48px; }
+
+  .topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 12px;
+    flex-wrap: wrap;
+  }
+
+  .brand-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex: 1;
+    min-width: 240px;
+  }
+
   .brand { display: flex; align-items: center; gap: 10px; }
-  .brand-icon { width: 38px; height: 38px; border-radius: 10px; background: var(--primary); color: #fff; display: grid; place-items: center; flex-shrink: 0; }
-  .brand h1 { font-size: 18px; margin: 0; font-weight: 700; letter-spacing: -0.01em; }
-  .brand p { margin: 1px 0 0; font-size: 12px; color: var(--muted); }
-  .step-tabs { display: flex; gap: 4px; background: var(--card); padding: 4px; border-radius: 12px; border: 1px solid var(--border); box-shadow: var(--shadow); max-width: 100%; overflow-x: auto; }
-  .step-tab { border: none; background: transparent; color: var(--muted); font-size: 13px; font-weight: 600; padding: 8px 11px; border-radius: 8px; cursor: pointer; transition: 0.15s; width: auto; margin: 0; white-space: nowrap; }
+  .brand-icon {
+    width: 36px; height: 36px; border-radius: 10px;
+    background: var(--primary); color: #fff;
+    display: grid; place-items: center; flex-shrink: 0;
+  }
+  .brand h1 { font-size: 17px; margin: 0; font-weight: 700; letter-spacing: -0.01em; }
+  .brand p { margin: 1px 0 0; font-size: 11.5px; color: var(--muted); }
+
+  .theme-btn {
+    border: 1px solid var(--border);
+    background: var(--card);
+    color: var(--text);
+    border-radius: 10px;
+    padding: 7px 10px;
+    font-size: 12.5px;
+    font-weight: 600;
+    cursor: pointer;
+    white-space: nowrap;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    transition: 0.15s;
+  }
+  .theme-btn:hover { background: var(--surface); }
+
+  .step-tabs {
+    display: flex; gap: 4px;
+    background: var(--card); padding: 4px;
+    border-radius: 12px; border: 1px solid var(--border);
+    box-shadow: var(--shadow); max-width: 100%; overflow-x: auto;
+  }
+  .step-tab {
+    border: none; background: transparent; color: var(--muted);
+    font-size: 13px; font-weight: 600; padding: 7px 11px;
+    border-radius: 8px; cursor: pointer; transition: 0.15s;
+    white-space: nowrap;
+  }
   .step-tab:hover:not(:disabled) { background: var(--surface); color: var(--text); }
   .step-tab.active { background: var(--primary); color: #fff; }
-  .step-tab:disabled { opacity: 0.45; cursor: not-allowed; }
-  .card { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); padding: 18px; margin-bottom: 14px; box-shadow: var(--shadow); }
-  .card h2 { margin: 0 0 6px; font-size: 17px; font-weight: 700; }
-  .card h3 { margin: 16px 0 6px; font-size: 14.5px; font-weight: 700; }
-  .card-sub { margin: 0 0 14px; font-size: 13px; color: var(--muted); }
-  .source-grid { display: grid; grid-template-columns: 1.3fr 1fr 1fr; gap: 10px; margin-bottom: 16px; }
-  .source-card { border: 1.5px solid var(--border); background: var(--surface); border-radius: 12px; padding: 13px; cursor: pointer; transition: 0.15s; text-align: left; width: 100%; color: var(--text); }
-  .source-card:hover { border-color: #9ecce6; background: #fff; }
+  .step-tab:disabled { opacity: 0.4; cursor: not-allowed; }
+
+  .card {
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 16px;
+    margin-bottom: 12px; box-shadow: var(--shadow);
+  }
+  .card h2 { margin: 0 0 6px; font-size: 16.5px; font-weight: 700; }
+  .card h3 { margin: 14px 0 6px; font-size: 14px; font-weight: 700; }
+  .card-sub { margin: 0 0 12px; font-size: 13px; color: var(--muted); }
+
+  .source-grid { display: grid; grid-template-columns: 1.3fr 1fr 1fr; gap: 10px; margin-bottom: 14px; }
+  .source-card {
+    border: 1.5px solid var(--border); background: var(--surface);
+    border-radius: 12px; padding: 12px; cursor: pointer;
+    transition: 0.15s; text-align: left; width: 100%; color: var(--text);
+  }
+  .source-card:hover { border-color: var(--primary); }
   .source-card.active { border-color: var(--primary); background: var(--primary-soft); }
-  .source-title { font-size: 14px; font-weight: 700; margin-bottom: 3px; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+  .source-title { font-size: 13.5px; font-weight: 700; margin-bottom: 3px; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
   .source-desc { font-size: 12px; color: var(--muted); line-height: 1.35; }
-  .badge { display: inline-block; font-size: 10.5px; font-weight: 600; padding: 2px 7px; border-radius: 999px; background: var(--primary-soft); color: var(--primary-dark); }
+
+  .badge { display: inline-block; font-size: 10.5px; font-weight: 600; padding: 2px 7px; border-radius: 999px; background: var(--primary-soft); color: var(--primary); }
   .badge.green { background: var(--success-bg); color: var(--success); }
-  .form-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
-  .form-grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
-  .field { display: flex; flex-direction: column; gap: 5px; }
+  .badge.cash { background: var(--cash-bg); color: var(--cash-text); border: 1px solid var(--cash-border); }
+
+  .saved-creds-bar {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+    padding: 12px 14px; border-radius: 10px;
+    background: var(--success-bg); border: 1px solid rgba(34, 197, 94, 0.35);
+    margin-bottom: 12px; font-size: 13px;
+  }
+
+  .form-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 11px; }
+  .form-grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 11px; }
+  .field { display: flex; flex-direction: column; gap: 4px; }
   .field.full { grid-column: 1 / -1; }
-  label { font-size: 12.5px; font-weight: 600; color: #364152; }
-  input[type="text"], input[type="number"], input[type="tel"], input[type="password"], input[type="date"], select, textarea { width: 100%; padding: 10px 12px; font-size: 15px; border: 1px solid #cbd5e1; border-radius: 9px; background: #fff; color: var(--text); font-family: inherit; transition: border-color 0.15s, box-shadow 0.15s; }
-  textarea { min-height: 82px; resize: vertical; }
-  input:focus, select:focus, textarea:focus { outline: none; border-color: var(--primary); box-shadow: 0 0 0 3px rgba(0, 136, 204, 0.14); }
-  .remember-row { display: flex; align-items: flex-start; gap: 8px; margin-top: 12px; padding: 10px 12px; border-radius: 9px; background: var(--surface); border: 1px solid var(--border); font-size: 12.5px; color: #364152; cursor: pointer; }
+  label { font-size: 12.5px; font-weight: 600; color: var(--muted); }
+
+  input[type="text"], input[type="number"], input[type="tel"], input[type="password"], input[type="date"], select, textarea {
+    width: 100%; padding: 9px 11px; font-size: 14.5px;
+    border: 1px solid var(--input-border); border-radius: 9px;
+    background: var(--input-bg); color: var(--text);
+    font-family: inherit; transition: border-color 0.15s, box-shadow 0.15s;
+  }
+  textarea { min-height: 78px; resize: vertical; }
+  input:focus, select:focus, textarea:focus {
+    outline: none; border-color: var(--primary);
+    box-shadow: 0 0 0 3px rgba(41, 169, 235, 0.18);
+  }
+
+  .remember-row {
+    display: flex; align-items: flex-start; gap: 8px;
+    margin-top: 12px; padding: 10px 12px; border-radius: 9px;
+    background: var(--surface); border: 1px solid var(--border);
+    font-size: 12.5px; color: var(--text); cursor: pointer;
+  }
   .remember-row input { width: 16px; height: 16px; margin: 2px 0 0; accent-color: var(--primary); flex-shrink: 0; }
-  .btn-row { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 14px; }
-  .btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; border: none; border-radius: 9px; padding: 11px 16px; font-size: 14px; font-weight: 600; cursor: pointer; transition: 0.15s; background: var(--primary); color: #fff; min-height: 42px; }
+
+  .btn-row { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+    border: none; border-radius: 9px; padding: 10px 15px;
+    font-size: 13.5px; font-weight: 600; cursor: pointer; transition: 0.15s;
+    background: var(--primary); color: #fff; min-height: 40px;
+  }
   .btn:hover:not(:disabled) { background: var(--primary-dark); }
-  .btn:disabled { opacity: 0.55; cursor: not-allowed; }
-  .btn.secondary { background: #e8edf3; color: var(--text); }
-  .btn.secondary:hover:not(:disabled) { background: #dae2eb; }
-  .btn.outline { background: #fff; color: var(--primary-dark); border: 1px solid #b3d7ea; }
+  .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+  .btn.secondary { background: var(--secondary-bg); color: var(--text); }
+  .btn.secondary:hover:not(:disabled) { background: var(--secondary-hover); }
+  .btn.outline { background: transparent; color: var(--primary); border: 1px solid var(--primary); }
   .btn.outline:hover:not(:disabled) { background: var(--primary-soft); }
-  .btn.danger { background: var(--danger-bg); color: var(--danger); border: 1px solid #f5c2bf; }
-  .btn.danger:hover:not(:disabled) { background: #fee4e2; }
-  .btn.small { padding: 7px 12px; font-size: 12.5px; min-height: 34px; }
+  .btn.danger { background: var(--danger-bg); color: var(--danger); border: 1px solid rgba(248, 113, 113, 0.4); }
+  .btn.small { padding: 6px 10px; font-size: 12.5px; min-height: 34px; }
+  .btn.link { background: transparent; color: var(--primary); padding: 4px 6px; min-height: auto; text-decoration: underline; font-size: 12.5px; }
+
   .progress-wrap { margin-top: 12px; padding: 12px; border-radius: 10px; background: var(--surface); border: 1px solid var(--border); }
-  .progress-bar-bg { width: 100%; height: 8px; border-radius: 999px; background: #dfe5ec; overflow: hidden; margin: 8px 0; }
+  .progress-bar-bg { width: 100%; height: 8px; border-radius: 999px; background: var(--border); overflow: hidden; margin: 8px 0; }
   .progress-bar-fill { height: 100%; width: 100%; background: linear-gradient(90deg, var(--primary) 0%, #38bdf8 50%, var(--primary) 100%); background-size: 200% 100%; animation: shimmer 1.6s linear infinite; border-radius: 999px; }
   @keyframes shimmer { 0% { background-position: 200% 0; } 100% { background-position: -200% 0; } }
-  .dropzone { border: 2px dashed #b9c8d8; border-radius: 12px; padding: 24px 16px; text-align: center; background: var(--surface); cursor: pointer; transition: 0.15s; }
+
+  .dropzone { border: 2px dashed var(--border); border-radius: 12px; padding: 22px 16px; text-align: center; background: var(--surface); cursor: pointer; transition: 0.15s; }
   .dropzone:hover, .dropzone.dragover { border-color: var(--primary); background: var(--primary-soft); }
   .dropzone strong { display: block; font-size: 14px; margin-bottom: 4px; }
   .dropzone span { font-size: 12.5px; color: var(--muted); }
-  .mode-switch { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-bottom: 14px; }
-  .mode-option { border: 1.5px solid var(--border); border-radius: 11px; padding: 13px; cursor: pointer; background: var(--surface); transition: 0.15s; text-align: left; color: var(--text); }
+
+  .mode-switch { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-bottom: 12px; }
+  .mode-option { border: 1.5px solid var(--border); border-radius: 11px; padding: 12px; cursor: pointer; background: var(--surface); transition: 0.15s; text-align: left; color: var(--text); }
   .mode-option.active { border-color: var(--primary); background: var(--primary-soft); }
   .mode-option-title { font-size: 14px; font-weight: 700; margin-bottom: 3px; }
   .mode-option-desc { font-size: 12px; color: var(--muted); }
-  .segmented { display: inline-flex; gap: 4px; padding: 4px; background: #eef2f6; border-radius: 10px; margin-bottom: 12px; flex-wrap: wrap; }
-  .seg-btn { border: none; background: transparent; color: var(--muted); font-size: 13px; font-weight: 600; padding: 7px 14px; border-radius: 8px; cursor: pointer; transition: 0.12s; }
-  .seg-btn.active { background: #fff; color: var(--primary-dark); box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08); }
-  .check-group { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; }
-  .check-pill { display: inline-flex; align-items: center; gap: 7px; padding: 7px 11px; border-radius: 9px; border: 1px solid var(--border); background: #fff; font-size: 13px; font-weight: 500; cursor: pointer; user-select: none; transition: 0.12s; }
-  .check-pill:hover { border-color: #9ecce6; }
+
+  .segmented { display: inline-flex; gap: 4px; padding: 4px; background: var(--surface); border: 1px solid var(--border); border-radius: 10px; margin-bottom: 10px; flex-wrap: wrap; }
+  .seg-btn { border: none; background: transparent; color: var(--muted); font-size: 12.5px; font-weight: 600; padding: 6px 12px; border-radius: 7px; cursor: pointer; transition: 0.12s; }
+  .seg-btn.active { background: var(--primary); color: #fff; }
+
+  .preset-row { display: flex; gap: 6px; flex-wrap: wrap; margin: 6px 0 10px; }
+  .preset-btn {
+    border: 1px solid var(--border); background: var(--surface); color: var(--text);
+    font-size: 12px; font-weight: 600; padding: 5px 10px; border-radius: 999px; cursor: pointer;
+  }
+  .preset-btn:hover { border-color: var(--primary); color: var(--primary); }
+  .preset-btn.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+
+  .check-group { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 6px; }
+  .check-pill {
+    display: inline-flex; align-items: center; gap: 6px; padding: 6px 10px;
+    border-radius: 9px; border: 1px solid var(--border); background: var(--surface);
+    font-size: 12.5px; font-weight: 500; cursor: pointer; user-select: none; color: var(--text);
+  }
+  .check-pill:hover { border-color: var(--primary); }
   .check-pill input { width: 15px; height: 15px; margin: 0; accent-color: var(--primary); }
-  .stem-preview { margin-top: 8px; display: flex; flex-wrap: wrap; gap: 5px; min-height: 24px; }
-  .stem-chip { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; padding: 3px 8px; border-radius: 999px; background: var(--primary-soft); color: var(--primary-dark); border: 1px solid #cce7f5; }
-  .stem-chip.exact { background: #f1f5f9; color: #334155; border-color: #cbd5e1; }
-  .stem-chip.wild { background: var(--success-bg); color: var(--success); border-color: #bbf7d0; }
-  .status-box { margin-top: 12px; padding: 10px 12px; border-radius: 9px; font-size: 13px; background: var(--primary-soft); color: var(--primary-dark); white-space: pre-wrap; }
+
+  .stem-preview { margin-top: 8px; display: flex; flex-wrap: wrap; gap: 5px; min-height: 22px; }
+  .stem-chip { display: inline-flex; align-items: center; font-size: 11.5px; padding: 3px 8px; border-radius: 999px; background: var(--primary-soft); color: var(--primary); border: 1px solid rgba(41, 169, 235, 0.35); }
+  .stem-chip.exact { background: var(--surface); color: var(--text); border-color: var(--border); }
+  .stem-chip.wild { background: var(--success-bg); color: var(--success); border-color: rgba(34, 197, 94, 0.35); }
+
+  .status-box { margin-top: 10px; padding: 10px 12px; border-radius: 9px; font-size: 13px; background: var(--primary-soft); color: var(--primary); white-space: pre-wrap; }
   .status-box.error { background: var(--danger-bg); color: var(--danger); }
   .status-box.ok { background: var(--success-bg); color: var(--success); }
-  .note-box { margin-top: 12px; padding: 10px 12px; border-radius: 9px; font-size: 12.5px; background: var(--warn-bg); color: var(--warn); border: 1px solid #f4d88a; }
-  .help-list { margin: 6px 0 0; padding-left: 20px; font-size: 13.5px; color: #364152; }
+  .note-box { margin-top: 10px; padding: 10px 12px; border-radius: 9px; font-size: 12.5px; background: var(--warn-bg); color: var(--warn); border: 1px solid var(--warn-border); }
+
+  .help-list { margin: 6px 0 0; padding-left: 20px; font-size: 13.5px; color: var(--text); }
   .help-list li { margin-bottom: 6px; }
-  .code-inline { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; font-size: 12px; background: #eef2f6; padding: 1px 5px; border-radius: 5px; color: #182230; }
-  details.regex-preview { margin-top: 12px; border: 1px solid var(--border); border-radius: 9px; padding: 8px 12px; background: var(--surface); }
-  details.regex-preview summary { cursor: pointer; font-size: 12.5px; font-weight: 600; color: var(--muted); }
-  details.regex-preview pre { margin: 8px 0 0; font-size: 11.5px; white-space: pre-wrap; word-break: break-word; color: #334155; max-height: 160px; overflow: auto; }
-  .sticky-bar { position: sticky; top: 8px; z-index: 20; background: rgba(255, 255, 255, 0.96); backdrop-filter: blur(8px); border: 1px solid var(--border); border-radius: var(--radius); padding: 12px 14px; margin-bottom: 14px; box-shadow: 0 4px 16px rgba(24, 34, 48, 0.08); }
-  .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(135px, 1fr)); gap: 8px; margin-bottom: 12px; }
-  .stat-tile { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; }
-  .stat-label { font-size: 11.5px; color: var(--muted); margin-bottom: 2px; }
-  .stat-value { font-size: 16px; font-weight: 700; color: var(--text); }
+  .code-inline { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; font-size: 11.5px; background: var(--code-bg); padding: 1px 5px; border-radius: 5px; color: var(--text); }
+
+  details.regex-preview { margin-top: 10px; border: 1px solid var(--border); border-radius: 9px; padding: 7px 10px; background: var(--surface); }
+  details.regex-preview summary { cursor: pointer; font-size: 12px; font-weight: 600; color: var(--muted); }
+  details.regex-preview pre { margin: 8px 0 0; font-size: 11px; white-space: pre-wrap; word-break: break-word; color: var(--muted); max-height: 150px; overflow: auto; }
+
+  /* Компактная сворачиваемая панель результата */
+  .sticky-bar {
+    position: sticky; top: 6px; z-index: 20;
+    background: var(--sticky-bg); backdrop-filter: blur(10px);
+    border: 1px solid var(--border); border-radius: var(--radius);
+    padding: 8px 10px; margin-bottom: 12px;
+    box-shadow: var(--shadow);
+  }
+  .sticky-head {
+    display: flex; align-items: center; justify-content: space-between;
+    gap: 8px; min-height: 34px;
+  }
+  .sticky-summary {
+    font-size: 12.5px; font-weight: 600; color: var(--text);
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .sticky-summary .sum-hi { color: var(--success); }
+  .sticky-toggle {
+    flex-shrink: 0; border: 1px solid var(--border);
+    background: var(--secondary-bg); color: var(--text);
+    border-radius: 8px; padding: 6px 10px; font-size: 12px;
+    font-weight: 600; cursor: pointer; white-space: nowrap;
+  }
+  .sticky-body { margin-top: 10px; border-top: 1px solid var(--border); padding-top: 10px; }
+  .sticky-bar.collapsed .sticky-body { display: none; }
+
+  .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 6px; margin-bottom: 10px; }
+  .stat-tile { background: var(--surface); border: 1px solid var(--border); border-radius: 9px; padding: 7px 10px; }
+  .stat-label { font-size: 10.5px; color: var(--muted); margin-bottom: 1px; }
+  .stat-value { font-size: 14px; font-weight: 700; color: var(--text); }
   .stat-value.money-col { color: var(--success); }
-  .filter-bar { display: grid; grid-template-columns: 1fr auto auto; gap: 8px; align-items: center; }
-  .block { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 12px 14px; margin-bottom: 12px; box-shadow: var(--shadow); }
-  .block-header { display: flex; justify-content: space-between; align-items: center; gap: 8px; border-bottom: 1px solid #edf2f7; padding-bottom: 6px; margin-bottom: 8px; font-size: 12.5px; font-weight: 700; color: var(--primary-dark); flex-wrap: wrap; }
-  .block-cats { display: flex; gap: 4px; flex-wrap: wrap; }
-  .cat-tag { font-size: 10.5px; font-weight: 600; padding: 2px 6px; border-radius: 6px; background: #eef2f6; color: #475569; }
-  .msg { padding: 6px 9px; border-radius: 7px; margin-bottom: 4px; font-size: 14px; line-height: 1.45; word-break: break-word; }
+  .stat-value.cash-col { color: var(--cash-text); }
+
+  .filter-bar { display: grid; grid-template-columns: 1fr auto; gap: 7px; align-items: center; }
+  .action-chips { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
+  .dl-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; margin-top: 8px; }
+
+  .block {
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: 12px; padding: 11px 12px;
+    margin-bottom: 10px; box-shadow: var(--shadow);
+  }
+  .block.cash-block { border-color: var(--cash-border); }
+  .block-header {
+    display: flex; justify-content: space-between; align-items: center;
+    gap: 6px; border-bottom: 1px solid var(--border);
+    padding-bottom: 6px; margin-bottom: 7px;
+    font-size: 12.5px; font-weight: 700; color: var(--primary);
+    flex-wrap: wrap;
+  }
+  .block-cats { display: flex; gap: 4px; flex-wrap: wrap; align-items: center; }
+  .cat-tag { font-size: 10.5px; font-weight: 600; padding: 2px 6px; border-radius: 6px; background: var(--surface); color: var(--muted); border: 1px solid var(--border); }
+  .cat-tag.cash { background: var(--cash-bg); color: var(--cash-text); border-color: var(--cash-border); }
+
+  .msg { padding: 6px 8px; border-radius: 7px; margin-bottom: 4px; font-size: 13.5px; line-height: 1.42; word-break: break-word; }
   .msg.hit { background: var(--warn-bg); border-left: 3px solid var(--warn-border); }
-  .meta { font-size: 11.5px; color: var(--muted); margin-bottom: 1px; }
+  .meta { font-size: 11px; color: var(--muted); margin-bottom: 1px; }
   .sender { font-weight: 700; color: var(--text); }
-  .sender.me { color: var(--primary-dark); }
-  .media-tag { display: inline-block; font-size: 11px; font-weight: 600; padding: 1px 6px; border-radius: 5px; background: #edf2f7; color: #475569; margin-right: 4px; }
+  .sender.me { color: var(--primary); }
+  .media-tag { display: inline-block; font-size: 11px; font-weight: 600; padding: 1px 5px; border-radius: 5px; background: var(--surface); color: var(--muted); border: 1px solid var(--border); margin-right: 4px; }
   .money { background: var(--money-bg); color: var(--money-text); font-weight: 700; padding: 0 4px; border-radius: 4px; }
   .kw { background: var(--kw-bg); color: var(--kw-text); padding: 0 3px; border-radius: 4px; font-weight: 500; }
-  .empty-state { text-align: center; padding: 36px 16px; color: var(--muted); font-size: 14px; }
-  .toast { position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%); background: #182230; color: #fff; padding: 10px 16px; border-radius: 10px; font-size: 13px; font-weight: 500; box-shadow: 0 6px 20px rgba(0, 0, 0, 0.2); z-index: 100; opacity: 0; pointer-events: none; transition: opacity 0.2s; }
+  .empty-state { text-align: center; padding: 32px 14px; color: var(--muted); font-size: 13.5px; }
+
+  .toast {
+    position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%);
+    background: #0b1118; color: #fff; border: 1px solid var(--border);
+    padding: 9px 15px; border-radius: 10px; font-size: 13px; font-weight: 500;
+    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.35); z-index: 100;
+    opacity: 0; pointer-events: none; transition: opacity 0.2s;
+  }
   .toast.show { opacity: 1; }
   .hidden { display: none !important; }
+
   @media (max-width: 720px) {
     .source-grid, .form-grid, .form-grid-3, .mode-switch, .filter-bar { grid-template-columns: 1fr; }
     .topbar { flex-direction: column; align-items: stretch; }
-    .sticky-bar { top: 4px; }
+    .sticky-bar { top: 0; border-radius: 10px; padding: 7px 9px; }
+    .stats-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .dl-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   }
 </style>
 </head>
 <body>
 <div class="app">
   <header class="topbar">
-    <div class="brand">
-      <div class="brand-icon" aria-hidden="true">
-        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 2 11 13"></path><path d="m22 2-7 20-4-9-9-4 20-7z"></path></svg>
+    <div class="brand-row">
+      <div class="brand">
+        <div class="brand-icon" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 2 11 13"></path><path d="m22 2-7 20-4-9-9-4 20-7z"></path></svg>
+        </div>
+        <div>
+          <h1>Экспорт чатов Telegram</h1>
+          <p>Без медиа, переводы РФ и наличные обмены</p>
+        </div>
       </div>
-      <div>
-        <h1>Экспорт чатов Telegram</h1>
-        <p>История без медиа и поиск по ключевым словам (РФ)</p>
-      </div>
+      <button type="button" class="theme-btn" id="btn-theme" title="Переключить тему">Светлая</button>
     </div>
     <nav class="step-tabs" aria-label="Разделы">
       <button type="button" class="step-tab active" data-tab="source" id="tab-source">1. Вход</button>
@@ -162,32 +383,46 @@
 
   <section id="panel-source" class="card">
     <h2>Подключение к Telegram</h2>
-    <p class="card-sub">Весь код выполняется локально в вашем браузере — сторонние серверы не используются. Ключи и сессия никуда не отправляются.</p>
+    <p class="card-sub">Весь код выполняется локально в вашем браузере. Ключи и сессия никуда не отправляются.</p>
     <div class="source-grid">
       <button type="button" class="source-card active" data-source="telegram" id="src-telegram">
         <div class="source-title">Прямой вход <span class="badge">Основной</span></div>
-        <div class="source-desc">Выгрузка нужного чата прямо из Telegram через <span class="code-inline">my.telegram.org</span> (MTProto).</div>
+        <div class="source-desc">Выгрузка нужного чата через <span class="code-inline">my.telegram.org</span> (MTProto).</div>
       </button>
       <button type="button" class="source-card" data-source="file" id="src-file">
         <div class="source-title">Файл экспорта <span class="badge">JSON / TXT</span></div>
-        <div class="source-desc">Оффлайн-разбор <span class="code-inline">result.json</span> из Telegram Desktop или текстового лога.</div>
+        <div class="source-desc">Оффлайн-разбор <span class="code-inline">result.json</span> из Telegram Desktop (без ключей).</div>
       </button>
       <button type="button" class="source-card" data-source="demo" id="src-demo">
         <div class="source-title">Демо-чат <span class="badge green">Тест</span></div>
-        <div class="source-desc">24 тестовых сообщения (СБП, банки, P2P USDT, годы и телефоны) для проверки фильтров.</div>
+        <div class="source-desc">19 сообщений (СБП, банки, P2P USDT, наличные обмены с «синими» USD).</div>
       </button>
     </div>
 
     <div id="source-pane-telegram">
+      <!-- Компактная плашка повторного входа в 1 клик -->
+      <div id="tg-saved-banner" class="saved-creds-bar hidden">
+        <div><strong>Ключи сохранены</strong> <span style="color:var(--muted);" id="tg-saved-phone"></span></div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;">
+          <button type="button" class="btn small" id="btn-tg-quick-connect">Войти в 1 клик</button>
+          <button type="button" class="btn link" id="btn-tg-edit-creds">Изменить ключи</button>
+        </div>
+      </div>
+
       <div id="tg-step-creds">
-        <div class="form-grid">
-          <div class="field"><label for="api-id">API ID (число)</label><input type="number" id="api-id" placeholder="Например: 12345678" inputmode="numeric"></div>
-          <div class="field"><label for="api-hash">API Hash (32 символа)</label><input type="text" id="api-hash" placeholder="a1b2c3d4e5f6..." autocomplete="off"></div>
-          <div class="field full"><label for="phone">Номер телефона (с кодом страны)</label><input type="tel" id="phone" placeholder="+79991234567" autocomplete="tel"></div>
+        <div id="tg-creds-fields">
+          <div class="form-grid">
+            <div class="field"><label for="api-id">API ID (число)</label><input type="number" id="api-id" placeholder="Например: 12345678" inputmode="numeric"></div>
+            <div class="field"><label for="api-hash">API Hash (32 символа)</label><input type="text" id="api-hash" placeholder="a1b2c3d4e5f6..." autocomplete="off"></div>
+            <div class="field full"><label for="phone">Номер телефона (с кодом страны)</label><input type="tel" id="phone" placeholder="+79991234567" autocomplete="tel"></div>
+          </div>
+          <div style="font-size:12px;color:var(--muted);margin-top:6px;">
+            Telegram <strong>не скрывает</strong> <span class="code-inline">api_id</span> и <span class="code-inline">api_hash</span> после создания — их всегда можно снова посмотреть на <span class="code-inline">my.telegram.org</span> → <em>API development tools</em>.
+          </div>
         </div>
         <label class="remember-row">
           <input type="checkbox" id="opt-remember" checked>
-          <span><strong>Запомнить ключи и сессию в этом браузере.</strong> Удобно на личном телефоне или ПК — при следующем открытии список чатов загрузится сразу. На чужих компьютерах снимите галочку.</span>
+          <span><strong>Запомнить ключи и сессию в этом браузере.</strong> Удобно на личном телефоне или ПК — при следующем открытии достаточно одного нажатия. На чужих устройствах снимите галочку.</span>
         </label>
         <div class="btn-row">
           <button type="button" class="btn" id="btn-tg-send-code">Подключиться и получить код</button>
@@ -207,7 +442,7 @@
         </div>
       </div>
 
-      <div id="tg-chat-picker" class="hidden" style="margin-top: 16px; border-top: 1px solid var(--border); padding-top: 14px;">
+      <div id="tg-chat-picker" class="hidden" style="margin-top: 14px; border-top: 1px solid var(--border); padding-top: 12px;">
         <div class="form-grid">
           <div class="field"><label for="chat-select">Выберите чат из списка</label><select id="chat-select"></select></div>
           <div class="field"><label for="custom-chat">Или укажите @username / ID вручную</label><input type="text" id="custom-chat" placeholder="Оставьте пустым, если выбрали слева"></div>
@@ -231,7 +466,7 @@
       </div>
 
       <div id="auth-status" class="status-box hidden"></div>
-      <div class="note-box">Прямой вход работает по <span class="code-inline">https://</span> (GitHub Pages) или <span class="code-inline">http://localhost</span>. При открытии файла напрямую с диска (<span class="code-inline">file:///</span>) браузеры блокируют сетевые модули — в этом случае можно использовать импорт <span class="code-inline">result.json</span> или открыть страницу по HTTPS.</div>
+      <div class="note-box">Прямой вход работает по <span class="code-inline">https://</span> (GitHub Pages) или <span class="code-inline">http://localhost</span>. Без костылей вход в MTProto требует ваши личные <span class="code-inline">api_id</span>/<span class="code-inline">api_hash</span> один раз (чужие публичные ключи не зашиваем ради безопасности аккаунта).</div>
     </div>
 
     <div id="source-pane-file" class="hidden">
@@ -244,7 +479,7 @@
     </div>
 
     <div id="source-pane-demo" class="hidden">
-      <div class="status-box ok">Демо-чат «Расчёты с Андреем (проект + быт)» готов: 24 сообщения за 2024–2025 гг.</div>
+      <div class="status-box ok">Демо-чат готов: 19 сообщений (обычные переводы, СБП, P2P USDT, наличные обмены с синими USD, плюс шум — годы, телефоны и «синие джинсы»).</div>
       <div class="btn-row"><button type="button" class="btn" id="btn-use-demo">Перейти к настройкам с демо-чатом</button></div>
     </div>
   </section>
@@ -255,7 +490,7 @@
     <div class="mode-switch">
       <button type="button" class="mode-option active" data-mode="filter" id="mode-filter">
         <div class="mode-option-title">Фильтрация по ключевым словам</div>
-        <div class="mode-option-desc">Найти эпизоды по готовому словарю «Финансы РФ» или своему списку с учётом склонений.</div>
+        <div class="mode-option-desc">Готовый словарь «Финансы РФ», фокус на наличных обменах или свой список с учётом склонений.</div>
       </button>
       <button type="button" class="mode-option" data-mode="plain" id="mode-plain">
         <div class="mode-option-title">Просто история без медиа</div>
@@ -276,30 +511,37 @@
       </div>
     </div>
 
-    <div class="field" style="margin-top: 12px;">
+    <div class="field" style="margin-top: 11px;">
       <label>Обработка медиа и служебных сообщений</label>
       <div class="check-group">
         <label class="check-pill"><input type="checkbox" id="opt-strip-media" checked> Без картинок и файлов</label>
         <label class="check-pill"><input type="checkbox" id="opt-keep-media-tags"> Оставлять метку <span class="code-inline">[Фото]</span>, <span class="code-inline">[Голосовое]</span></label>
-        <label class="check-pill"><input type="checkbox" id="opt-skip-empty" checked> Пропускать пустые сообщения</label>
-        <label class="check-pill"><input type="checkbox" id="opt-skip-service" checked> Скрывать системные события</label>
-        <label class="check-pill"><input type="checkbox" id="opt-show-reply"> Показывать ответ / пересылку</label>
+        <label class="check-pill"><input type="checkbox" id="opt-skip-empty" checked> Пропускать пустые</label>
+        <label class="check-pill"><input type="checkbox" id="opt-skip-service" checked> Скрывать системные</label>
+        <label class="check-pill"><input type="checkbox" id="opt-show-reply"> Показывать ответ/пересылку</label>
       </div>
     </div>
 
-    <div id="filter-options" style="margin-top: 16px; border-top: 1px solid var(--border); padding-top: 14px;">
+    <div id="filter-options" style="margin-top: 14px; border-top: 1px solid var(--border); padding-top: 12px;">
       <label>Вариант словаря</label>
       <div class="segmented" style="margin-top: 6px; display: flex; width: fit-content;">
-        <button type="button" class="seg-btn active" data-kwmode="rf" id="kwmode-rf">Финансы и переводы (РФ)</button>
+        <button type="button" class="seg-btn active" data-kwmode="rf" id="kwmode-rf">Финансы и обмены (РФ)</button>
         <button type="button" class="seg-btn" data-kwmode="custom" id="kwmode-custom">Произвольный список</button>
       </div>
 
       <div id="kw-pane-rf">
-        <label>Категории (каждое слово хранится отдельным элементом массива)</label>
+        <label>Быстрые пресеты</label>
+        <div class="preset-row">
+          <button type="button" class="preset-btn active" data-preset="all">Все категории РФ</button>
+          <button type="button" class="preset-btn" data-preset="cash_only">Только наличные обмены</button>
+          <button type="button" class="preset-btn" data-preset="banks_sbp">Банки и СБП</button>
+          <button type="button" class="preset-btn" data-preset="crypto">Крипта и P2P</button>
+        </div>
+        <label>Категории (каждое слово — отдельный элемент массива)</label>
         <div class="check-group" id="category-checks"></div>
         <div class="check-group" style="margin-top: 10px;">
           <label class="check-pill"><input type="checkbox" id="opt-ignore-noise" checked> Игнорировать годы (1900–2039), время и телефоны</label>
-          <label class="check-pill"><input type="checkbox" id="opt-require-amount"> Только эпизоды с денежной суммой</label>
+          <label class="check-pill"><input type="checkbox" id="opt-require-amount"> Только с денежной суммой</label>
         </div>
       </div>
 
@@ -312,12 +554,12 @@
           <label class="check-pill"><input type="checkbox" id="opt-use-stemming" checked> Учитывать склонения и словоформы (авто-стемминг)</label>
         </div>
         <div style="font-size:12px;color:var(--muted);margin-top:6px;">
-          Подсказка: <span class="code-inline">"точная фраза"</span> ищется без изменения окончаний, а <span class="code-inline">корень*</span> — по началу слова. Распознанные шаблоны:
+          Подсказка: <span class="code-inline">"точная фраза"</span> — без изменения окончаний, <span class="code-inline">корень*</span> — по началу слова. Распознанные шаблоны:
         </div>
         <div class="stem-preview" id="stem-preview"></div>
       </div>
 
-      <div class="form-grid" style="margin-top: 12px;">
+      <div class="form-grid" style="margin-top: 11px;">
         <div class="field"><label for="ctx-size">Сообщений контекста до и после (0–20)</label><input type="number" id="ctx-size" value="3" min="0" max="20"></div>
         <div class="field" style="justify-content: flex-end;">
           <details class="regex-preview" style="margin-top: 0;">
@@ -336,18 +578,27 @@
   </section>
 
   <section id="panel-result" class="hidden">
-    <div class="sticky-bar">
-      <div class="stats-grid" id="stats-grid"></div>
-      <div class="filter-bar">
-        <input type="text" id="live-search" placeholder="Живой поиск по результату (сумма, банк, имя, дата)...">
-        <button type="button" class="btn small secondary" id="btn-toggle-ctx">Только совпадения</button>
-        <button type="button" class="btn small secondary" id="btn-edit-config">Настройки</button>
+    <div class="sticky-bar" id="sticky-bar">
+      <div class="sticky-head">
+        <div class="sticky-summary" id="sticky-summary">Готово</div>
+        <button type="button" class="sticky-toggle" id="btn-sticky-toggle" aria-expanded="true">Свернуть ▴</button>
       </div>
-      <div class="btn-row" style="margin-top: 10px;">
-        <button type="button" class="btn small" id="btn-dl-html">Скачать HTML-отчёт</button>
-        <button type="button" class="btn small outline" id="btn-dl-txt">Скачать TXT</button>
-        <button type="button" class="btn small outline" id="btn-dl-csv">Скачать CSV (Excel)</button>
-        <button type="button" class="btn small outline" id="btn-dl-json">Скачать JSON</button>
+      <div class="sticky-body" id="sticky-body">
+        <div class="stats-grid" id="stats-grid"></div>
+        <div class="filter-bar">
+          <input type="text" id="live-search" placeholder="Живой поиск (сумма, банк, обмен, имя, дата)...">
+          <button type="button" class="btn small secondary" id="btn-edit-config">Настройки</button>
+        </div>
+        <div class="action-chips">
+          <button type="button" class="btn small secondary" id="btn-toggle-ctx">Только совпадения</button>
+          <button type="button" class="btn small outline" id="btn-toggle-cash">Только наличные обмены</button>
+        </div>
+        <div class="dl-grid">
+          <button type="button" class="btn small" id="btn-dl-html">HTML</button>
+          <button type="button" class="btn small outline" id="btn-dl-txt">TXT</button>
+          <button type="button" class="btn small outline" id="btn-dl-csv">CSV</button>
+          <button type="button" class="btn small outline" id="btn-dl-json">JSON</button>
+        </div>
       </div>
     </div>
     <div id="result-content"></div>
@@ -355,29 +606,26 @@
 
   <section id="panel-help" class="card hidden">
     <h2>Инструкция по запуску и безопасности</h2>
-    <p class="card-sub">Всё работает прямо в браузере — установка программ или серверов не требуется.</p>
+    <p class="card-sub">Всё работает локально в браузере — серверы и установка программ не требуются.</p>
     <h3>1. Как получить API ID и API Hash</h3>
     <ol class="help-list">
       <li>Откройте <span class="code-inline">my.telegram.org</span> и войдите по номеру телефона (код придёт в приложение Telegram).</li>
-      <li>Перейдите в раздел <strong>API development tools</strong>.</li>
-      <li>Создайте приложение (достаточно заполнить <em>App title</em> и <em>Short name</em>, например <span class="code-inline">ChatExporter</span>; платформу можно выбрать любую).</li>
-      <li>Скопируйте число <strong>App api_id</strong> и строку <strong>App api_hash</strong> в поля на вкладке <strong>«1. Вход»</strong>.</li>
+      <li>Перейдите в <strong>API development tools</strong> и создайте приложение (достаточно <em>App title</em> и <em>Short name</em>).</li>
+      <li>Скопируйте <strong>App api_id</strong> и <strong>App api_hash</strong>. Telegram <strong>не скрывает</strong> их после создания — их всегда можно снова посмотреть в том же разделе.</li>
     </ol>
-    <h3>2. Как открывать на компьютере и на телефоне</h3>
+    <h3>2. Почему нужен хотя бы одноразовый ввод ключей</h3>
     <ul class="help-list">
-      <li><strong>По HTTPS-ссылке (лучший вариант для телефона и ПК):</strong> откройте страницу на GitHub Pages в Chrome/Safari. На Android Chrome её можно добавить на главный экран.</li>
-      <li><strong>Локально с диска (<span class="code-inline">file:///</span>):</strong> двойной клик на ПК подходит для импорта <span class="code-inline">result.json</span> из Telegram Desktop и демо-режима. Для прямого входа в Telegram по MTProto нужен <span class="code-inline">https://</span> или <span class="code-inline">http://localhost</span> (например, <span class="code-inline">python3 -m http.server 8080</span>).</li>
+      <li>Бот API не умеет читать историю личных переписок — это делает только пользовательский MTProto, которому нужны <span class="code-inline">api_id</span> и <span class="code-inline">api_hash</span>.</li>
+      <li>Зашивать чужие/публичные ключи в открытый код опасно (риск блокировок и <span class="code-inline">FLOOD_WAIT</span>). С галочкой <strong>«Запомнить ключи и сессию»</strong> ваши ключи сохраняются только в браузере, и дальше вход работает в 1 клик.</li>
     </ul>
-    <h3>3. Безопасность хранения в браузере (<span class="code-inline">localStorage</span>)</h3>
+    <h3>3. Наличные обмены и «синие / белые» доллары</h3>
     <ul class="help-list">
-      <li>В исходном коде страницы нет ваших ключей или сессий — всё вводится вручную и хранится только локально на вашем устройстве.</li>
-      <li><span class="code-inline">API ID</span> и <span class="code-inline">API Hash</span> безопасны как идентификаторы приложения. Строка сессии (<span class="code-inline">tg_session</span>) даёт доступ к аккаунту, поэтому галочку <strong>«Запомнить ключи и сессию»</strong> включайте только на личном телефоне или ПК.</li>
-      <li>Отозвать доступ можно двумя способами: нажать <strong>«Выйти и удалить сессию»</strong> на вкладке входа, либо в самом Telegram открыть <strong>Настройки → Устройства</strong> и завершить соответствующую сессию.</li>
+      <li>В сленге обменов РФ <strong>«синие»</strong> — это доллары США (\$100 образца с 2013 года с синей защитной лентой), <strong>«белые»</strong> — старого образца. К евро эти названия не относятся.</li>
+      <li>Слова «синие»/«белые» проверяются <strong>контекстно</strong> — только рядом с валютой, налом или обменом, поэтому «синие джинсы» не попадут в отчёт.</li>
     </ul>
-    <h3>4. Как работает фильтрация</h3>
+    <h3>4. Безопасность и отзыв сессии</h3>
     <ul class="help-list">
-      <li><strong>Финансы и переводы (РФ):</strong> 5 переключаемых групп (действия, банки и СБП, крипта и P2P, документы, налоги и ЖКХ, суммы и сленг РФ). Все термины хранятся отдельными элементами массива с точным учётом границ кириллических слов.</li>
-      <li><strong>Произвольный список:</strong> вводите слова через запятую. Встроенный стеммер отсекает окончания и нормализует <span class="code-inline">ё → е</span>. Для точной фразы используйте кавычки (<span class="code-inline">"на карту"</span>), для префикса — звёздочку (<span class="code-inline">договор*</span>).</li>
+      <li>Отозвать доступ можно кнопкой <strong>«Выйти и удалить сессию»</strong> или в Telegram: <strong>Настройки → Устройства</strong>.</li>
     </ul>
     <div class="btn-row"><button type="button" class="btn" id="btn-help-back">Вернуться к входу</button></div>
   </section>
@@ -387,11 +635,18 @@
 /* === KEYWORD_ENGINE_START === */
 const RF_CATEGORIES = [
   {
+    id: "cash_exchange",
+    label: "Наличные и обмены",
+    enabled: true,
+    stem: ["наличные","наличка","купюра","банкнота","пачка","конверт","встреча","пересчитать","забрать","передать","привезти","курьер","касса","обменник","размен","разменял","обмен","обменял","поменять","выдача","доставка","фиксация","бронь","спред","комиссия","процент","покупка","продажа","покупать","продавать","куплю","продам","отдаю","получаю","забираю","принесу","привезу","доллар","доллары","дирхам","дирхамы","юань","юани","тезер"],
+    exact: ["нал","налом","кэш","кеш","кэшем","кешем","лично","в руки","из рук в руки","при встрече","офис","в офисе","фикс","по курсу","курс","курсу","курсом","нового образца","старого образца","без штампов","без надписей","сотки","сотка","сотку","соток","мелкие","крупные","хруст","немятые","бакс","бакса","баксов","баксы","евро","баты","батов","лиры","лир","usdt","сдал","принял","отдам","отдал","нал на безнал","безнал на нал","крипта на нал","нал на крипту"]
+  },
+  {
     id: "actions",
     label: "Действия и переводы",
     enabled: true,
-    stem: ["перевел","перевести","перевод","перекинул","перекинуть","скинул","скинуть","скидывать","закинул","закинуть","кинул","кинуть","докинул","докинуть","перечислил","перечисление","отправил","отправка","оплатил","оплата","заплатил","платеж","возместил","возмещение","компенсировал","компенсация","пополнил","пополнение","размен","разменял","обмен","обменял","обнал","обналичил","долг","должен","вернуть","вернул","отдать","отдал","занять","занял","одолжить","одолжил","рассрочка","аванс","предоплата","задаток","залог","реквизиты","карта","наличные","наличка","безнал","доплата","пересчет","сдача"],
-    exact: ["взаймы","в долг","до зп","до зарплаты","на карту","по номеру","по телефону","по сбп","по реквизитам","номер карты","снял нал","снять нал","нал","кэш","кеш","кэшем","кешем"]
+    stem: ["перевел","перевести","перевод","перекинул","перекинуть","скинул","скинуть","скидывать","закинул","закинуть","кинул","кинуть","докинул","докинуть","перечислил","перечисление","отправил","отправка","оплатил","оплата","заплатил","платеж","возместил","возмещение","компенсировал","компенсация","пополнил","пополнение","обнал","обналичил","долг","должен","вернуть","вернул","отдать","занять","занял","одолжить","одолжил","рассрочка","аванс","предоплата","задаток","залог","реквизиты","карта","безнал","доплата","пересчет","сдача"],
+    exact: ["взаймы","в долг","до зп","до зарплаты","на карту","по номеру","по телефону","по сбп","по реквизитам","номер карты","снял нал","снять нал"]
   },
   {
     id: "banks",
@@ -404,8 +659,8 @@ const RF_CATEGORIES = [
     id: "crypto",
     label: "Крипта, P2P и обменники",
     enabled: true,
-    stem: ["крипта","криптовалюта","стейбл","стейблкоин","кошелек","биржа","мерчант","ордер","транзакция","тонкоин","обменник","спред","комиссия","бинанс","байбит","окекс","гарантекс","бестчендж"],
-    exact: ["p2p","п2п","дроп","дропу","дропом","хэш","хеш","txid","trc20","trc-20","erc20","erc-20","bep20","bep-20","usdt","usdc","btc","eth","ton","tonkeeper","юсдт","bybit","binance","okx","htx","huobi","kucoin","mexc","garantex","bestchange","курс","курсу","курсом"]
+    stem: ["крипта","криптовалюта","стейбл","стейблкоин","кошелек","биржа","мерчант","ордер","транзакция","тонкоин","бинанс","байбит","окекс","гарантекс","бестчендж"],
+    exact: ["p2p","п2п","дроп","дропу","дропом","хэш","хеш","txid","trc20","trc-20","erc20","erc-20","bep20","bep-20","usdc","btc","eth","ton","tonkeeper","юсдт","bybit","binance","okx","htx","huobi","kucoin","mexc","garantex","bestchange"]
   },
   {
     id: "docs",
@@ -419,13 +674,17 @@ const RF_CATEGORIES = [
     label: "Разговорные суммы (РФ)",
     enabled: true,
     stem: ["косарь","пятихат","пятисотка","тысяча","тыща","полтос","чирик","деревянные","еврик"],
-    exact: ["штук","штуки","штуку","штука","лям","ляма","лямов","лямчик","сотка","сотку","сотки","соток","тонна","тонны","тонну","тонн","бакс","бакса","баксов","баксы","тыр","т.р.","т.р"]
+    exact: ["штук","штуки","штуку","штука","лям","ляма","лямов","лямчик","тонна","тонны","тонну","тонн","тыр","т.р.","т.р"]
   }
 ];
+
+// Контекстные признаки долларов США (2013+ синие vs старые белые) — НЕ срабатывают без валюты/нала/обмена
+const USD_BILL_QUALIFIERS = ["синие","синий","синих","синими","белые","белый","белых","белыми","нового образца","старого образца","без штампов","без надписей"];
 const WORD_CHAR = "a-zа-яё0-9";
 const LEFT_BOUND = `(?<![${WORD_CHAR}])`;
 const RIGHT_BOUND = `(?![${WORD_CHAR}])`;
 const AMOUNT_PATTERN_SRC = `(?:${LEFT_BOUND}\\d{1,3}(?:[\\s\\u00A0.,]\\d{3})+(?:[.,]\\d{1,2})?|${LEFT_BOUND}\\d+(?:[.,]\\d{1,2})?)\\s*(?:₽|\\$|€|£|¥|р\\.|руб(?:ль|ля|лей|лю|лем|ли|лях|лям)?${RIGHT_BOUND}|р${RIGHT_BOUND}|тыр${RIGHT_BOUND}|т\\.р\\.?|тыс\\.?|тыщ[ауеи]?${RIGHT_BOUND}|млн${RIGHT_BOUND}|лям(?:а|ов)?${RIGHT_BOUND}|к${RIGHT_BOUND}|k${RIGHT_BOUND}|долл(?:ар|ара|аров|ары)?${RIGHT_BOUND}|бакс(?:а|ов|ы)?${RIGHT_BOUND}|евро${RIGHT_BOUND}|usdt${RIGHT_BOUND}|usdc${RIGHT_BOUND}|usd${RIGHT_BOUND}|eur${RIGHT_BOUND}|btc${RIGHT_BOUND}|eth${RIGHT_BOUND}|ton${RIGHT_BOUND}|юан(?:ь|я|ей|и)?${RIGHT_BOUND}|cny${RIGHT_BOUND}|тенге${RIGHT_BOUND}|kzt${RIGHT_BOUND}|дирхам(?:а|ов|ы)?${RIGHT_BOUND}|aed${RIGHT_BOUND}|лир(?:а|ы|у)?${RIGHT_BOUND}|byn${RIGHT_BOUND})|(?:₽|\\$|€|£)\\s*\\d{1,3}(?:[\\s\\u00A0.,]\\d{3})*(?:[.,]\\d{1,2})?`;
+
 function normalizeText(str) { return String(str || "").toLowerCase().replace(/ё/g, "е"); }
 function escapeRegExp(str) { return String(str).replace(/[.*+?^${}()|[\]\\]/g, "\\$&"); }
 function stemRu(rawWord) {
@@ -553,7 +812,75 @@ function analyzeMessage(text, spec) {
   const hit = spec.requireAmount ? hasMoney : (hasMoney || hasKw);
   return { hit, hasMoney, hasKw, amounts, cats: (hit && spec.kwMode === "rf") ? detectCategories(text) : [] };
 }
+
+// Контекстная проверка: "синие"/"белые" считаются признаком USD только рядом с валютой/налом/обменом
+const CASH_HANDOFF_RE = new RegExp(`${LEFT_BOUND}(?:нал|налом|наличн[${WORD_CHAR}]*|наличк[${WORD_CHAR}]*|кэш[${WORD_CHAR}]*|кеш[${WORD_CHAR}]*|купюр[${WORD_CHAR}]*|банкнот[${WORD_CHAR}]*|пачк[${WORD_CHAR}]*|конверт[${WORD_CHAR}]*|курьер[${WORD_CHAR}]*|офис[${WORD_CHAR}]*|касс[${WORD_CHAR}]*|в\\s+руки|из\\s+рук\\s+в\\s+руки|при\\s+встреч[${WORD_CHAR}]*|выдач[${WORD_CHAR}]*|пересчит[${WORD_CHAR}]*|лично)${RIGHT_BOUND}`, "i");
+const EXCHANGE_ACTION_RE = new RegExp(`${LEFT_BOUND}(?:обмен[${WORD_CHAR}]*|размен[${WORD_CHAR}]*|помен[${WORD_CHAR}]*|курс[${WORD_CHAR}]*|спред[${WORD_CHAR}]*|фикс[${WORD_CHAR}]*|бронь|покуп[${WORD_CHAR}]*|продаж[${WORD_CHAR}]*|купл[${WORD_CHAR}]*|продам|отдаю|получаю|сдал|принял)${RIGHT_BOUND}`, "i");
+const CURRENCY_CONTEXT_RE = new RegExp(`(?:\\$|€|£|₽|${LEFT_BOUND}(?:usd|usdt|eur|доллар[${WORD_CHAR}]*|бакс[${WORD_CHAR}]*|евро|руб[${WORD_CHAR}]*|нал|налич[${WORD_CHAR}]*|кэш[${WORD_CHAR}]*|кеш[${WORD_CHAR}]*|купюр[${WORD_CHAR}]*|обмен[${WORD_CHAR}]*|курс[${WORD_CHAR}]*)${RIGHT_BOUND})`, "i");
+const USD_QUAL_RE = new RegExp(`${LEFT_BOUND}(?:${USD_BILL_QUALIFIERS.map(escapeRegExp).join("|")})${RIGHT_BOUND}`, "i");
+const EXPLICIT_RATE_RE = new RegExp(`${LEFT_BOUND}(?:курс|по\\s+курсу|по)\\s*(\\d{2,3}(?:[.,]\\d{1,2})?)${RIGHT_BOUND}`, "i");
+
+function hasUsdBillQualifierWithContext(text) {
+  const norm = normalizeText(text);
+  return USD_QUAL_RE.test(norm) && CURRENCY_CONTEXT_RE.test(norm);
+}
+
+function classifyEpisodeCashExchange(blockMessages) {
+  const fullText = normalizeText((blockMessages || []).map((m) => m.text || "").join("\n"));
+  const hasCash = CASH_HANDOFF_RE.test(fullText) || hasUsdBillQualifierWithContext(fullText);
+  const hasExchange = EXCHANGE_ACTION_RE.test(fullText);
+  const byCur = {};
+  (blockMessages || []).forEach((m) => {
+    (m.amounts || []).forEach(({ val, cur }) => {
+      if (!byCur[cur]) byCur[cur] = 0;
+      byCur[cur] += val;
+    });
+  });
+  const curList = Object.keys(byCur);
+  const isCashExchange = (hasCash && hasExchange) || (hasCash && curList.length >= 2) || (hasExchange && curList.length >= 2 && hasUsdBillQualifierWithContext(fullText));
+  const rateInfo = extractExchangeRate(fullText, byCur);
+  return {
+    isCashExchange,
+    usdQual: hasUsdBillQualifierWithContext(fullText),
+    currencies: byCur,
+    pairLabel: rateInfo ? rateInfo.label : ""
+  };
+}
+
+function extractExchangeRate(text, byCur) {
+  const norm = normalizeText(text);
+  const curs = Object.keys(byCur || {});
+  const explicitMatch = norm.match(EXPLICIT_RATE_RE);
+  const explicitRate = explicitMatch ? parseFloat(explicitMatch[1].replace(",", ".")) : null;
+
+  if (curs.length === 2) {
+    const [c1, c2] = curs;
+    const v1 = byCur[c1], v2 = byCur[c2];
+    let computed = null;
+    if (v1 > 0 && v2 > 0) {
+      const rubCur = c1 === "₽" ? c1 : (c2 === "₽" ? c2 : null);
+      if (rubCur) {
+        const otherCur = rubCur === c1 ? c2 : c1;
+        computed = Math.round((byCur[rubCur] / byCur[otherCur]) * 100) / 100;
+      } else {
+        computed = Math.round((Math.max(v1, v2) / Math.min(v1, v2)) * 100) / 100;
+      }
+    }
+    const fmt = (n) => String(Math.round(n * 100) / 100).replace(".", ",");
+    const rate = explicitRate || computed;
+    return {
+      pair: `${c1} ↔ ${c2}`,
+      rate,
+      label: `${Math.round(v1)} ${c1} ↔ ${Math.round(v2)} ${c2}` + (rate ? ` • курс ~${fmt(rate)}` : "")
+    };
+  }
+  if (explicitRate) {
+    return { pair: "", rate: explicitRate, label: `курс ${String(explicitRate).replace(".", ",")}` };
+  }
+  return null;
+}
 /* === KEYWORD_ENGINE_END === */
+
 (() => {
   "use strict";
   const $ = (id) => document.getElementById(id);
@@ -561,6 +888,31 @@ function analyzeMessage(text, spec) {
   function showToast(msg) { const el = $("toast"); el.textContent = msg; el.classList.add("show"); clearTimeout(showToast._t); showToast._t = setTimeout(() => el.classList.remove("show"), 2600); }
   function escapeHtml(str) { return String(str).replace(/[&<>"']/g, (ch) => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[ch])); }
   function setStatus(id, msg, type = "info") { const el = $(id); if (!msg) { el.classList.add("hidden"); el.textContent = ""; return; } el.textContent = msg; el.className = "status-box" + (type === "error" ? " error" : type === "ok" ? " ok" : ""); el.classList.remove("hidden"); }
+
+  // Тема (тёмная по умолчанию)
+  function applyTheme(theme) {
+    const t = theme === "light" ? "light" : "dark";
+    document.documentElement.setAttribute("data-theme", t);
+    $("btn-theme").textContent = t === "dark" ? "Светлая" : "Тёмная";
+    safeStore.set("tg_theme", t);
+  }
+  $("btn-theme").addEventListener("click", () => {
+    const cur = document.documentElement.getAttribute("data-theme") || "dark";
+    applyTheme(cur === "dark" ? "light" : "dark");
+  });
+  applyTheme(safeStore.get("tg_theme") || "dark");
+
+  // Сворачиваемая панель результата (на мобильных <=720px свёрнута по умолчанию)
+  function setStickyCollapsed(collapsed) {
+    const bar = $("sticky-bar"), btn = $("btn-sticky-toggle");
+    bar.classList.toggle("collapsed", collapsed);
+    btn.setAttribute("aria-expanded", String(!collapsed));
+    btn.textContent = collapsed ? "Фильтр / Экспорт ▾" : "Свернуть ▴";
+  }
+  $("btn-sticky-toggle").addEventListener("click", () => {
+    setStickyCollapsed(!$("sticky-bar").classList.contains("collapsed"));
+  });
+
   function highlightText(text, spec) {
     if (!spec || !spec.source) return escapeHtml(text).replace(/\n/g, "<br>");
     const norm = normalizeText(text), re = new RegExp(spec.source, "gi"), spans = [];
@@ -577,34 +929,39 @@ function analyzeMessage(text, spec) {
   const formatDateRu = (d) => d.toLocaleDateString("ru-RU", { day:"2-digit", month:"2-digit", year:"numeric" });
   const formatTimeRu = (d) => d.toLocaleTimeString("ru-RU", { hour:"2-digit", minute:"2-digit" });
   const formatNum = (n) => new Intl.NumberFormat("ru-RU", { maximumFractionDigits: 2 }).format(n);
-  const DEMO_CHAT_TITLE = "Расчёты с Андреем (проект + быт)";
+
+  const DEMO_CHAT_TITLE = "Расчёты и обмены с Андреем";
   const DEMO_MESSAGES = [
-    { id:1, dt:"2024-03-10T10:15:00", dateObj:new Date("2024-03-10T10:15:00"), sender:"Андрей Соколов", out:false, text:"Привет! Как дела? Доделал макет за 2024 год?", media:"", service:false, replyTo:null, fwd:false },
-    { id:2, dt:"2024-03-10T10:17:00", dateObj:new Date("2024-03-10T10:17:00"), sender:"Вы", out:true, text:"Привет, да, почти. В 14:30 созвонимся?", media:"", service:false, replyTo:1, fwd:false },
-    { id:3, dt:"2024-03-10T10:18:00", dateObj:new Date("2024-03-10T10:18:00"), sender:"Андрей Соколов", out:false, text:"Ок, я в доме 125 на встрече, освобожусь к 14:20.", media:"", service:false, replyTo:null, fwd:false },
-    { id:4, dt:"2024-03-12T18:04:00", dateObj:new Date("2024-03-12T18:04:00"), sender:"Андрей Соколов", out:false, text:"Скинь, пожалуйста, предоплату 15 000 ₽ по СБП на Т-Банк, номер +7 999 123-45-67.", media:"", service:false, replyTo:null, fwd:false },
+    { id:1, dt:"2024-03-10T10:15:00", dateObj:new Date("2024-03-10T10:15:00"), sender:"Андрей Соколов", out:false, text:"Привет! Забрал синие джинсы и белые кроссовки? Доделал макет за 2024 год?", media:"", service:false, replyTo:null, fwd:false },
+    { id:2, dt:"2024-03-10T10:17:00", dateObj:new Date("2024-03-10T10:17:00"), sender:"Вы", out:true, text:"Привет, да. В 14:30 созвонимся?", media:"", service:false, replyTo:1, fwd:false },
+    { id:3, dt:"2024-03-10T10:18:00", dateObj:new Date("2024-03-10T10:18:00"), sender:"Андрей Соколов", out:false, text:"Ок, мой номер +7 999 123-45-67, дом 125.", media:"", service:false, replyTo:null, fwd:false },
+    { id:4, dt:"2024-03-12T18:04:00", dateObj:new Date("2024-03-12T18:04:00"), sender:"Андрей Соколов", out:false, text:"Скинь, пожалуйста, предоплату 15 000 ₽ по СБП на Т-Банк.", media:"", service:false, replyTo:null, fwd:false },
     { id:5, dt:"2024-03-12T18:09:00", dateObj:new Date("2024-03-12T18:09:00"), sender:"Вы", out:true, text:"Перевёл 15 000 руб со Сбера, лови чек.", media:"[Фото]", service:false, replyTo:4, fwd:false },
-    { id:6, dt:"2024-03-12T18:10:00", dateObj:new Date("2024-03-12T18:10:00"), sender:"Андрей Соколов", out:false, text:"Пришло, спасибо! Завтра начну.", media:"", service:false, replyTo:null, fwd:false },
+    { id:6, dt:"2024-03-12T18:10:00", dateObj:new Date("2024-03-12T18:10:00"), sender:"Андрей Соколов", out:false, text:"Пришло, спасибо!", media:"", service:false, replyTo:null, fwd:false },
     { id:7, dt:"2024-03-20T09:00:00", dateObj:new Date("2024-03-20T09:00:00"), sender:"Система", out:false, text:"Андрей Соколов закрепил сообщение", media:"", service:true, replyTo:null, fwd:false },
-    { id:8, dt:"2024-04-02T12:40:00", dateObj:new Date("2024-04-02T12:40:00"), sender:"Вы", out:true, text:"Погода отличная сегодня, пойдём гулять в парк?", media:"", service:false, replyTo:null, fwd:false },
-    { id:9, dt:"2024-04-02T12:45:00", dateObj:new Date("2024-04-02T12:45:00"), sender:"Андрей Соколов", out:false, text:"Давай ближе к вечеру, у меня сейчас созвон по проекту.", media:"[Голосовое]", service:false, replyTo:null, fwd:false },
-    { id:10, dt:"2024-05-15T16:22:00", dateObj:new Date("2024-05-15T16:22:00"), sender:"Андрей Соколов", out:false, text:"Слушай, можешь одолжить 30к до зп? Отдам 25 мая.", media:"", service:false, replyTo:null, fwd:false },
-    { id:11, dt:"2024-05-15T16:25:00", dateObj:new Date("2024-05-15T16:25:00"), sender:"Вы", out:true, text:"Без проблем, кинул на ВТБ 30 000р. Не торопись.", media:"", service:false, replyTo:10, fwd:false },
-    { id:12, dt:"2024-05-26T11:02:00", dateObj:new Date("2024-05-26T11:02:00"), sender:"Андрей Соколов", out:false, text:"Вернул долг 30 000 ₽ на Альфу. Проверь плиз.", media:"[Файл]", service:false, replyTo:11, fwd:false },
-    { id:13, dt:"2024-05-26T11:05:00", dateObj:new Date("2024-05-26T11:05:00"), sender:"Вы", out:true, text:"Да, упало на счёт, спасибо!", media:"", service:false, replyTo:null, fwd:false },
-    { id:14, dt:"2024-08-03T19:15:00", dateObj:new Date("2024-08-03T19:15:00"), sender:"Вы", out:true, text:"Нужен чек из «Мой налог» как самозанятый за июльский этап.", media:"", service:false, replyTo:null, fwd:false },
-    { id:15, dt:"2024-08-03T19:20:00", dateObj:new Date("2024-08-03T19:20:00"), sender:"Андрей Соколов", out:false, text:"Отправил чек и акт, сумма 48 500 руб.", media:"[Файл]", service:false, replyTo:14, fwd:false },
-    { id:16, dt:"2024-10-11T13:10:00", dateObj:new Date("2024-10-11T13:10:00"), sender:"Андрей Соколов", out:false, text:"Через Bybit p2p закинул 250 USDT (сеть TRC-20) за сервер и домен.", media:"", service:false, replyTo:null, fwd:false },
-    { id:17, dt:"2024-10-11T13:14:00", dateObj:new Date("2024-10-11T13:14:00"), sender:"Вы", out:true, text:"Принял 250 usdt, курс был около 96, позже зачтём в расчёты.", media:"", service:false, replyTo:16, fwd:false },
-    { id:18, dt:"2024-11-29T20:41:00", dateObj:new Date("2024-11-29T20:41:00"), sender:"Вы", out:true, text:"Завтра собираемся на даче, возьмёшь уголь?", media:"", service:false, replyTo:null, fwd:false },
-    { id:19, dt:"2024-11-29T20:44:00", dateObj:new Date("2024-11-29T20:44:00"), sender:"Андрей Соколов", out:false, text:"Да, куплю и потом скинешь пару косарей на Озон Банк.", media:"", service:false, replyTo:18, fwd:false },
-    { id:20, dt:"2024-12-18T15:30:00", dateObj:new Date("2024-12-18T15:30:00"), sender:"Андрей Соколов", out:false, text:"Переживаю, чтобы по 115-ФЗ не прилетело, давай лучше часть 200 $ наличкой при встрече.", media:"", service:false, replyTo:null, fwd:false },
-    { id:21, dt:"2024-12-18T15:35:00", dateObj:new Date("2024-12-18T15:35:00"), sender:"Вы", out:true, text:"Хорошо, 200$ кэшем отдам в пятницу, а остаток 4 200 ₽ закину по СБП.", media:"", service:false, replyTo:20, fwd:false },
-    { id:22, dt:"2025-01-09T10:00:00", dateObj:new Date("2025-01-09T10:00:00"), sender:"Вы", out:true, text:"С прошедшим Новым 2025 годом! Какие планы на январь?", media:"", service:false, replyTo:null, fwd:false },
-    { id:23, dt:"2025-01-09T10:08:00", dateObj:new Date("2025-01-09T10:08:00"), sender:"Андрей Соколов", out:false, text:"Взаимно! Закроем коммуналку и аренду офиса — там 12 000 руб с каждого.", media:"", service:false, replyTo:22, fwd:false },
-    { id:24, dt:"2025-01-09T10:15:00", dateObj:new Date("2025-01-09T10:15:00"), sender:"Вы", out:true, text:"", media:"[Фото]", service:false, replyTo:null, fwd:false }
+    { id:8, dt:"2024-04-02T12:40:00", dateObj:new Date("2024-04-02T12:40:00"), sender:"Вы", out:true, text:"Погода отличная сегодня, пойдём в парк?", media:"", service:false, replyTo:null, fwd:false },
+    { id:9, dt:"2024-05-15T16:22:00", dateObj:new Date("2024-05-15T16:22:00"), sender:"Андрей Соколов", out:false, text:"Можешь одолжить 30к до зп? Отдам 25 мая.", media:"", service:false, replyTo:null, fwd:false },
+    { id:10, dt:"2024-05-15T16:25:00", dateObj:new Date("2024-05-15T16:25:00"), sender:"Вы", out:true, text:"Кинул на ВТБ 30 000р.", media:"", service:false, replyTo:9, fwd:false },
+    { id:11, dt:"2024-05-26T11:02:00", dateObj:new Date("2024-05-26T11:02:00"), sender:"Андрей Соколов", out:false, text:"Вернул долг 30 000 ₽ на Альфу.", media:"[Файл]", service:false, replyTo:10, fwd:false },
+    { id:12, dt:"2024-08-03T19:15:00", dateObj:new Date("2024-08-03T19:15:00"), sender:"Вы", out:true, text:"Нужен чек из «Мой налог» как самозанятый.", media:"", service:false, replyTo:null, fwd:false },
+    { id:13, dt:"2024-08-03T19:20:00", dateObj:new Date("2024-08-03T19:20:00"), sender:"Андрей Соколов", out:false, text:"Отправил чек и акт, сумма 48 500 руб.", media:"[Файл]", service:false, replyTo:12, fwd:false },
+    { id:14, dt:"2024-10-11T13:10:00", dateObj:new Date("2024-10-11T13:10:00"), sender:"Андрей Соколов", out:false, text:"Есть обмен: отдам 1000 USDT за наличные 96 000 ₽ в офисе, курс 96.", media:"", service:false, replyTo:null, fwd:false },
+    { id:15, dt:"2024-10-11T13:14:00", dateObj:new Date("2024-10-11T13:14:00"), sender:"Вы", out:true, text:"Фиксируем нал 96 000 руб, курьер будет к 16:00.", media:"", service:false, replyTo:14, fwd:false },
+    { id:16, dt:"2024-12-18T15:30:00", dateObj:new Date("2024-12-18T15:30:00"), sender:"Андрей Соколов", out:false, text:"Нужны 500 $ синие нового образца без штампов при встрече, отдаю 47 500 ₽ кэшем.", media:"", service:false, replyTo:null, fwd:false },
+    { id:17, dt:"2024-12-18T15:35:00", dateObj:new Date("2024-12-18T15:35:00"), sender:"Вы", out:true, text:"Ок, 500 $ хруст синими отдам лично в руки, пересчитаем.", media:"", service:false, replyTo:16, fwd:false },
+    { id:18, dt:"2025-01-09T10:00:00", dateObj:new Date("2025-01-09T10:00:00"), sender:"Вы", out:true, text:"С прошедшим Новым 2025 годом!", media:"", service:false, replyTo:null, fwd:false },
+    { id:19, dt:"2025-01-09T10:08:00", dateObj:new Date("2025-01-09T10:08:00"), sender:"Андрей Соколов", out:false, text:"Закроем коммуналку и аренду офиса — 12 000 руб с каждого.", media:"", service:false, replyTo:18, fwd:false }
   ];
-  const state = { sourceType:"telegram", chatTitle:"", messages:[], mode:"filter", kwMode:"rf", onlyHits:false, resultBlocks:[], resultMessages:[], lastSpec:null, stats:{total:0,matched:0,shown:0,episodes:0,sums:{}}, tgClient:null, tgApiId:0, tgApiHash:"", tgPhone:"", tgPhoneCodeHash:"", tgDialogs:new Map(), tgModule:null, tgSessionsModule:null, stopFetch:false };
+
+  const PRESETS = {
+    all: ["cash_exchange","actions","banks","crypto","docs","slang"],
+    cash_only: ["cash_exchange"],
+    banks_sbp: ["actions","banks"],
+    crypto: ["crypto","cash_exchange"]
+  };
+
+  const state = { sourceType:"telegram", chatTitle:"", messages:[], mode:"filter", kwMode:"rf", onlyHits:false, onlyCashExchange:false, resultBlocks:[], resultBlockMeta:[], resultMessages:[], lastSpec:null, stats:{total:0,matched:0,shown:0,episodes:0,cashEpisodes:0,sums:{}}, tgClient:null, tgApiId:0, tgApiHash:"", tgPhone:"", tgPhoneCodeHash:"", tgDialogs:new Map(), tgModule:null, tgSessionsModule:null, stopFetch:false };
+
   function saveFilterPrefs() {
     safeStore.set("tg_prefs", JSON.stringify({ mode:state.mode, kwMode:state.kwMode, enabledCats:RF_CATEGORIES.filter(c=>c.enabled).map(c=>c.id), customKeywords:$("custom-keywords").value, useStemming:$("opt-use-stemming").checked, ignoreNoise:$("opt-ignore-noise").checked, requireAmount:$("opt-require-amount").checked, ctxSize:$("ctx-size").value }));
   }
@@ -622,6 +979,7 @@ function analyzeMessage(text, spec) {
       if (p.ctxSize !== undefined) $("ctx-size").value = p.ctxSize;
     } catch {}
   }
+
   function switchTab(tab) {
     ["source","config","result","help"].forEach(t => { $("panel-" + t).classList.toggle("hidden", t !== tab); $("tab-" + t).classList.toggle("active", t === tab); });
     window.scrollTo({ top:0, behavior:"smooth" });
@@ -631,6 +989,7 @@ function analyzeMessage(text, spec) {
   $("btn-help-back").addEventListener("click", () => switchTab("source"));
   $("btn-back-source").addEventListener("click", () => switchTab("source"));
   $("btn-edit-config").addEventListener("click", () => switchTab("config"));
+
   function selectSource(src) {
     state.sourceType = src;
     document.querySelectorAll(".source-card").forEach(el => el.classList.toggle("active", el.dataset.source === src));
@@ -638,12 +997,26 @@ function analyzeMessage(text, spec) {
   }
   document.querySelectorAll(".source-card").forEach(el => el.addEventListener("click", () => selectSource(el.dataset.source)));
   $("btn-use-demo").addEventListener("click", () => { state.sourceType="demo"; state.chatTitle=DEMO_CHAT_TITLE; state.messages=DEMO_MESSAGES.slice(); $("current-source-label").textContent=`${state.chatTitle} (${state.messages.length} сообщ.)`; $("tab-config").disabled=false; switchTab("config"); });
+
   function selectMode(mode, persist = true) { state.mode=mode; $("mode-filter").classList.toggle("active",mode==="filter"); $("mode-plain").classList.toggle("active",mode==="plain"); $("filter-options").classList.toggle("hidden",mode!=="filter"); if(persist) saveFilterPrefs(); }
   $("mode-filter").addEventListener("click", () => selectMode("filter"));
   $("mode-plain").addEventListener("click", () => selectMode("plain"));
+
   function selectKwMode(kwMode, persist = true) { state.kwMode=kwMode; $("kwmode-rf").classList.toggle("active",kwMode==="rf"); $("kwmode-custom").classList.toggle("active",kwMode==="custom"); $("kw-pane-rf").classList.toggle("hidden",kwMode!=="rf"); $("kw-pane-custom").classList.toggle("hidden",kwMode!=="custom"); updatePreviews(); if(persist) saveFilterPrefs(); }
   $("kwmode-rf").addEventListener("click", () => selectKwMode("rf"));
   $("kwmode-custom").addEventListener("click", () => selectKwMode("custom"));
+
+  document.querySelectorAll(".preset-btn").forEach(btn => {
+    btn.addEventListener("click", () => {
+      document.querySelectorAll(".preset-btn").forEach(b => b.classList.remove("active"));
+      btn.classList.add("active");
+      const activeSet = new Set(PRESETS[btn.dataset.preset] || []);
+      RF_CATEGORIES.forEach(c => { c.enabled = activeSet.has(c.id); });
+      document.querySelectorAll("#category-checks input[type='checkbox']").forEach(cb => { cb.checked = activeSet.has(cb.dataset.catId); });
+      updatePreviews(); saveFilterPrefs();
+    });
+  });
+
   function renderCategoryChecks() {
     const wrap = $("category-checks"); wrap.innerHTML = "";
     RF_CATEGORIES.forEach(cat => {
@@ -662,6 +1035,8 @@ function analyzeMessage(text, spec) {
     });
   }
   ["custom-keywords","opt-use-stemming","opt-ignore-noise","opt-require-amount","ctx-size"].forEach(id => { $(id).addEventListener("input",()=>{updatePreviews();saveFilterPrefs();}); $(id).addEventListener("change",()=>{updatePreviews();saveFilterPrefs();}); });
+
+  // Импорт файла
   const dropzone = $("file-dropzone"), fileInput = $("file-input");
   dropzone.addEventListener("click", () => fileInput.click());
   dropzone.addEventListener("dragover", e => { e.preventDefault(); dropzone.classList.add("dragover"); });
@@ -691,15 +1066,34 @@ function analyzeMessage(text, spec) {
       setStatus("file-status",`Загружено сообщений: ${parsed.length}. Переходим к настройкам...`,"ok"); setTimeout(()=>switchTab("config"),400);
     } catch (e) { setStatus("file-status","Не удалось разобрать файл: "+e.message,"error"); }
   }
+
+  // Telegram MTProto + компактная плашка повторного входа в 1 клик
   function clearSavedAuth() { safeStore.remove("tg_session"); safeStore.remove("tg_api_id"); safeStore.remove("tg_api_hash"); safeStore.remove("tg_phone"); }
   function restoreAuthFields() {
     if (safeStore.get("tg_remember") === "0") { $("opt-remember").checked = false; return; }
-    if (safeStore.get("tg_api_id")) $("api-id").value = safeStore.get("tg_api_id");
-    if (safeStore.get("tg_api_hash")) $("api-hash").value = safeStore.get("tg_api_hash");
-    if (safeStore.get("tg_phone")) $("phone").value = safeStore.get("tg_phone");
-    if (safeStore.get("tg_session")) $("btn-tg-logout").classList.remove("hidden");
+    const id = safeStore.get("tg_api_id"), h = safeStore.get("tg_api_hash"), ph = safeStore.get("tg_phone"), s = safeStore.get("tg_session");
+    if (id) $("api-id").value = id;
+    if (h) $("api-hash").value = h;
+    if (ph) $("phone").value = ph;
+    if (s) $("btn-tg-logout").classList.remove("hidden");
+    if (id && h && ph) {
+      $("tg-saved-banner").classList.remove("hidden");
+      $("tg-saved-phone").textContent = `(${ph})`;
+      $("tg-creds-fields").classList.add("hidden");
+    }
   }
-  $("opt-remember").addEventListener("change", () => { const c = $("opt-remember").checked; safeStore.set("tg_remember", c?"1":"0"); if (!c) { clearSavedAuth(); $("btn-tg-logout").classList.add("hidden"); showToast("Сохранённые ключи и сессия удалены"); } });
+  $("btn-tg-edit-creds").addEventListener("click", () => {
+    $("tg-saved-banner").classList.add("hidden");
+    $("tg-creds-fields").classList.remove("hidden");
+  });
+  $("btn-tg-quick-connect").addEventListener("click", () => $("btn-tg-send-code").click());
+
+  $("opt-remember").addEventListener("change", () => {
+    const c = $("opt-remember").checked;
+    safeStore.set("tg_remember", c?"1":"0");
+    if (!c) { clearSavedAuth(); $("btn-tg-logout").classList.add("hidden"); $("tg-saved-banner").classList.add("hidden"); $("tg-creds-fields").classList.remove("hidden"); showToast("Сохранённые ключи и сессия удалены"); }
+  });
+
   async function loadGramJS() {
     if (state.tgModule && state.tgSessionsModule) return;
     setStatus("auth-status","Загрузка браузерного модуля Telegram (GramJS)...");
@@ -753,7 +1147,7 @@ function analyzeMessage(text, spec) {
       try { await state.tgClient.invoke(new Api.auth.SignIn({ phoneNumber:state.tgPhone, phoneCodeHash:state.tgPhoneCodeHash, phoneCode:code })); }
       catch (e) {
         if (String(e.errorMessage||e.message||"").includes("SESSION_PASSWORD_NEEDED")) {
-          if (!password) { setStatus("auth-status","У вас включён облачный пароль 2FA — введите его выше и нажмите «Подтвердить вход».","error"); return; }
+          if (!password) { setStatus("auth-status","Включён облачный пароль 2FA — введите его выше и нажмите «Подтвердить вход».","error"); return; }
           await state.tgClient.signInWithPassword({ apiId:state.tgApiId, apiHash:state.tgApiHash }, { password:async()=>password, onError:(err)=>{throw err;} });
         } else throw e;
       }
@@ -765,7 +1159,7 @@ function analyzeMessage(text, spec) {
   $("btn-tg-refresh-chats").addEventListener("click", () => { if (state.tgClient) loadTgDialogs(); });
   async function doLogout() {
     if (state.tgClient && state.tgModule && state.tgModule.Api) { try { await state.tgClient.invoke(new state.tgModule.Api.auth.LogOut()); } catch {} }
-    clearSavedAuth(); state.tgClient=null; state.tgDialogs.clear(); $("tg-chat-picker").classList.add("hidden"); $("btn-tg-logout").classList.add("hidden"); $("phone-code").value=""; $("tg-password").value=""; setStatus("auth-status","Сессия удалена из браузера.","ok");
+    clearSavedAuth(); state.tgClient=null; state.tgDialogs.clear(); $("tg-chat-picker").classList.add("hidden"); $("btn-tg-logout").classList.add("hidden"); $("tg-saved-banner").classList.add("hidden"); $("tg-creds-fields").classList.remove("hidden"); $("phone-code").value=""; $("tg-password").value=""; setStatus("auth-status","Сессия удалена из браузера.","ok");
   }
   $("btn-tg-logout").addEventListener("click", doLogout);
   $("btn-tg-logout-2").addEventListener("click", doLogout);
@@ -800,6 +1194,7 @@ function analyzeMessage(text, spec) {
       else setStatus("auth-status","Ошибка выгрузки: "+(err.message||err),"error");
     } finally { $("tg-progress-wrap").classList.add("hidden"); $("btn-tg-fetch").disabled=false; }
   });
+
   function runExportAndFilter() {
     setStatus("config-status",""); saveFilterPrefs();
     const df = $("date-from").value, dt = $("date-to").value;
@@ -813,9 +1208,10 @@ function analyzeMessage(text, spec) {
       const textClean = (m.text || "").trim(); if (skipEmpty && !textClean && !displayMedia) continue;
       prepared.push({ id:m.id, dateObj:m.dateObj, dateOnly:formatDateRu(m.dateObj), dtStr:`${formatDateRu(m.dateObj)} ${formatTimeRu(m.dateObj)}`, sender:m.sender, out:m.out, media:displayMedia, text:textClean, replyTo:showReply?m.replyTo:null, fwd:showReply?m.fwd:false, matched:false, cats:[], amounts:[] });
     }
+    state.onlyCashExchange = false;
     if (state.mode === "plain") {
-      state.resultMessages=prepared; state.resultBlocks=prepared.length?[prepared]:[]; state.lastSpec=null; state.stats={total:state.messages.length,matched:prepared.length,shown:prepared.length,episodes:prepared.length?1:0,sums:{}};
-      renderResult(null); $("tab-result").disabled=false; switchTab("result"); return;
+      state.resultMessages=prepared; state.resultBlocks=prepared.length?[prepared]:[]; state.resultBlockMeta=prepared.length?[{isCashExchange:false,pairLabel:""}]:[]; state.lastSpec=null; state.stats={total:state.messages.length,matched:prepared.length,shown:prepared.length,episodes:prepared.length?1:0,cashEpisodes:0,sums:{}};
+      renderResult(null); $("tab-result").disabled=false; setStickyCollapsed(window.innerWidth <= 720); switchTab("result"); return;
     }
     const spec = buildSearchSpecFromOptions({ kwMode:state.kwMode, categories:RF_CATEGORIES, customKeywords:$("custom-keywords").value, useStemming:$("opt-use-stemming").checked, ignoreNoise:$("opt-ignore-noise").checked, requireAmount:$("opt-require-amount").checked });
     if (spec.error) { setStatus("config-status",spec.error,"error"); return; }
@@ -827,64 +1223,118 @@ function analyzeMessage(text, spec) {
     const sortedIdx = Array.from(matchedIndices).sort((a,b)=>a-b), blocks = []; let cur = [], prev = null;
     for (const idx of sortedIdx) { if (prev !== null && idx > prev + 1) { blocks.push(cur); cur = []; } cur.push(prepared[idx]); prev = idx; }
     if (cur.length) blocks.push(cur);
-    state.resultBlocks=blocks; state.resultMessages=sortedIdx.map(i=>prepared[i]); state.lastSpec=spec; state.stats={total:prepared.length,matched:hitCount,shown:sortedIdx.length,episodes:blocks.length,sums};
-    renderResult(spec); $("tab-result").disabled=false; switchTab("result");
+    const meta = blocks.map(b => classifyEpisodeCashExchange(b));
+    const cashEpisodes = meta.filter(m => m.isCashExchange).length;
+    const cashSums = {};
+    blocks.forEach((b, bi) => {
+      if (!meta[bi].isCashExchange) return;
+      b.forEach((m) => (m.amounts || []).forEach(({ val, cur }) => { cashSums[cur] = (cashSums[cur] || 0) + val; }));
+    });
+    state.resultBlocks=blocks; state.resultBlockMeta=meta; state.resultMessages=sortedIdx.map(i=>prepared[i]); state.lastSpec=spec; state.stats={total:prepared.length,matched:hitCount,shown:sortedIdx.length,episodes:blocks.length,cashEpisodes,sums,cashSums};
+    renderResult(spec); $("tab-result").disabled=false; setStickyCollapsed(window.innerWidth <= 720); switchTab("result");
   }
   $("btn-run").addEventListener("click", runExportAndFilter);
+
   function renderResult(spec) {
     const grid = $("stats-grid"); grid.innerHTML = ""; const tiles = [];
-    if (state.mode === "plain") { tiles.push({label:"Сообщений в выгрузке",val:String(state.stats.shown)},{label:"Всего в источнике",val:String(state.stats.total)},{label:"Режим",val:"Без медиа"}); }
-    else {
-      tiles.push({label:"Эпизодов найдено",val:String(state.stats.episodes)},{label:"Совпадений",val:`${state.stats.matched} из ${state.stats.total}`});
-      if (spec && spec.kwMode === "rf") { const se = Object.entries(state.stats.sums); if (se.length) se.forEach(([c,t])=>tiles.push({label:`Оценка суммы (${c})`,val:`${formatNum(t)} ${c}`,isMoney:true})); else tiles.push({label:"Суммы в тексте",val:"Не обнаружены"}); }
-      else tiles.push({label:"Словарь",val:"Свой список"});
+    const summaryParts = [];
+    if (state.mode === "plain") {
+      tiles.push({label:"Сообщений",val:String(state.stats.shown)},{label:"Всего",val:String(state.stats.total)},{label:"Режим",val:"Без медиа"});
+      summaryParts.push(`${state.stats.shown} сообщ. (без медиа)`);
+    } else {
+      tiles.push({label:"Эпизодов",val:String(state.stats.episodes)},{label:"Совпадений",val:`${state.stats.matched}/${state.stats.total}`});
+      summaryParts.push(`${state.stats.matched} совп.`);
+      if (state.stats.cashEpisodes > 0) {
+        tiles.push({label:"Наличные обмены",val:`${state.stats.cashEpisodes} эп.`,cls:"cash-col"});
+        const cashSumStr = Object.entries(state.stats.cashSums || {}).map(([c,t]) => `${formatNum(t)} ${c}`).join(" • ");
+        if (cashSumStr) tiles.push({label:"Сумма нал. обменов",val:cashSumStr,cls:"cash-col"});
+        summaryParts.push(`обменов: ${state.stats.cashEpisodes}`);
+      }
+      if (spec && spec.kwMode === "rf") {
+        const se = Object.entries(state.stats.sums);
+        se.forEach(([c,t]) => {
+          tiles.push({label:`Сумма (${c})`,val:`${formatNum(t)} ${c}`,cls:"money-col"});
+          if (summaryParts.length < 4) summaryParts.push(`<span class="sum-hi">${formatNum(t)} ${escapeHtml(c)}</span>`);
+        });
+      } else {
+        tiles.push({label:"Словарь",val:"Свой список"});
+      }
     }
-    tiles.forEach(t => { const d = document.createElement("div"); d.className="stat-tile"; d.innerHTML=`<div class="stat-label">${escapeHtml(t.label)}</div><div class="stat-value${t.isMoney?" money-col":""}">${escapeHtml(t.val)}</div>`; grid.appendChild(d); });
-    $("btn-toggle-ctx").classList.toggle("hidden", state.mode==="plain"); $("btn-toggle-ctx").textContent = state.onlyHits?"Показать с контекстом":"Только совпадения"; renderBlocks(spec);
+    $("sticky-summary").innerHTML = summaryParts.join(" • ");
+    tiles.forEach(t => { const d = document.createElement("div"); d.className="stat-tile"; d.innerHTML=`<div class="stat-label">${escapeHtml(t.label)}</div><div class="stat-value${t.cls?" "+t.cls:""}">${escapeHtml(t.val)}</div>`; grid.appendChild(d); });
+    $("btn-toggle-ctx").classList.toggle("hidden", state.mode==="plain");
+    $("btn-toggle-cash").classList.toggle("hidden", state.mode==="plain");
+    $("btn-toggle-ctx").textContent = state.onlyHits ? "Показать с контекстом" : "Только совпадения";
+    $("btn-toggle-cash").textContent = state.onlyCashExchange ? "Показать все эпизоды" : `Наличные обмены (${state.stats.cashEpisodes})`;
+    $("btn-toggle-cash").classList.toggle("active", state.onlyCashExchange);
+    renderBlocks(spec);
   }
+
   function renderBlocks(spec) {
     const container = $("result-content"), q = $("live-search").value.trim().toLowerCase(); container.innerHTML = "";
-    if (!state.resultBlocks.length) { container.innerHTML = `<div class="card empty-state">По выбранным параметрам ничего не найдено. Попробуйте расширить даты или изменить ключевые слова.</div>`; return; }
+    if (!state.resultBlocks.length) { container.innerHTML = `<div class="card empty-state">По выбранным параметрам ничего не найдено.</div>`; return; }
     let rc = 0;
-    state.resultBlocks.forEach(block => {
+    state.resultBlocks.forEach((block, bi) => {
+      const bm = state.resultBlockMeta[bi] || { isCashExchange: false, pairLabel: "" };
+      if (state.mode === "filter" && state.onlyCashExchange && !bm.isCashExchange) return;
       const vm = block.filter(m => !(state.mode==="filter"&&state.onlyHits&&!m.matched)); if (!vm.length) return;
       if (q && !vm.map(m=>`${m.sender} ${m.dtStr} ${m.media} ${m.text}`).join(" ").toLowerCase().includes(q)) return;
       rc++;
-      const d1=vm[0].dateOnly, d2=vm[vm.length-1].dateOnly, range=d1===d2?d1:`${d1} — ${d2}`, cats=Array.from(new Set(vm.flatMap(m=>m.cats))).slice(0,4);
-      const div = document.createElement("div"); div.className="block";
-      let html = `<div class="block-header"><span>${state.mode==="plain"?`История: ${escapeHtml(state.chatTitle)} (${range})`:range}</span><span class="block-cats">${cats.map(c=>`<span class="cat-tag">${escapeHtml(c)}</span>`).join("")}</span></div>`;
+      const d1=vm[0].dateOnly, d2=vm[vm.length-1].dateOnly, range=d1===d2?d1:`${d1} — ${d2}`, cats=Array.from(new Set(vm.flatMap(m=>m.cats))).slice(0,3);
+      const div = document.createElement("div"); div.className="block" + (bm.isCashExchange ? " cash-block" : "");
+      const cashBadge = bm.isCashExchange ? `<span class="cat-tag cash">Наличный обмен${bm.pairLabel ? " • " + escapeHtml(bm.pairLabel) : ""}</span>` : "";
+      let html = `<div class="block-header"><span>${state.mode==="plain"?`История: ${escapeHtml(state.chatTitle)} (${range})`:range}</span><span class="block-cats">${cashBadge}${cats.map(c=>`<span class="cat-tag">${escapeHtml(c)}</span>`).join("")}</span></div>`;
       vm.forEach(m => {
         html += `<div class="msg${state.mode==="filter"&&m.matched?" hit":""}"><div class="meta"><span class="sender${m.out?" me":""}">${escapeHtml(m.sender)}</span> • ${escapeHtml(m.dtStr)}${m.replyTo?` • ответ на #${m.replyTo}`:""}${m.fwd?" • переслано":""}</div><div>${m.media?`<span class="media-tag">${escapeHtml(m.media)}</span>`:""}${state.mode==="filter"?highlightText(m.text,spec):escapeHtml(m.text).replace(/\n/g,"<br>")}</div></div>`;
       });
       div.innerHTML = html; container.appendChild(div);
     });
-    if (!rc) container.innerHTML = `<div class="card empty-state">Нет сообщений, подходящих под поиск «${escapeHtml($("live-search").value)}».</div>`;
+    if (!rc) container.innerHTML = `<div class="card empty-state">Нет подходящих эпизодов. Попробуйте сбросить фильтр поиска или «Наличные обмены».</div>`;
   }
+
   $("live-search").addEventListener("input", () => renderBlocks(state.lastSpec));
   $("btn-toggle-ctx").addEventListener("click", () => { state.onlyHits=!state.onlyHits; $("btn-toggle-ctx").textContent=state.onlyHits?"Показать с контекстом":"Только совпадения"; renderBlocks(state.lastSpec); });
+  $("btn-toggle-cash").addEventListener("click", () => { state.onlyCashExchange=!state.onlyCashExchange; $("btn-toggle-cash").textContent=state.onlyCashExchange?"Показать все эпизоды":`Наличные обмены (${state.stats.cashEpisodes})`; $("btn-toggle-cash").classList.toggle("active", state.onlyCashExchange); renderBlocks(state.lastSpec); });
+
   function triggerDownload(content, filename, mime) { const b=new Blob([content],{type:mime}), u=URL.createObjectURL(b), a=document.createElement("a"); a.href=u; a.download=filename; document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(u),1000); showToast(`Скачан файл: ${filename}`); }
   function safeFileSlug() { return ((state.chatTitle||"telegram_chat").toLowerCase().replace(/[^a-zа-яё0-9]+/gi,"_").replace(/^_+|_+$/g,"").slice(0,40)||"telegram_chat") + (state.mode==="filter"?"_filtered":"_history"); }
   $("btn-dl-txt").addEventListener("click", () => {
-    const lines = [`Чат: ${state.chatTitle}`,`Режим: ${state.mode==="filter"?"Фильтрация по ключевым словам":"История без медиа"}`,`Сообщений: ${state.stats.shown}`,"=".repeat(50),""];
+    const lines = [`Чат: ${state.chatTitle}`,`Режим: ${state.mode==="filter"?"Фильтрация":"История без медиа"}`,`Сообщений: ${state.stats.shown}`,"=".repeat(50),""];
     state.resultBlocks.forEach((b,bi) => {
-      if (state.mode==="filter") { const d1=b[0].dateOnly, d2=b[b.length-1].dateOnly; lines.push(`--- Эпизод ${bi+1} (${d1===d2?d1:d1+" — "+d2}) ---`); }
+      const bm = state.resultBlockMeta[bi] || {};
+      if (state.mode==="filter" && state.onlyCashExchange && !bm.isCashExchange) return;
+      if (state.mode==="filter") { const d1=b[0].dateOnly, d2=b[b.length-1].dateOnly; lines.push(`--- Эпизод ${bi+1} (${d1===d2?d1:d1+" — "+d2})${bm.isCashExchange?" [НАЛИЧНЫЙ ОБМЕН"+(bm.pairLabel?": "+bm.pairLabel:"")+"]":""} ---`); }
       b.forEach(m => { if(state.mode==="filter"&&state.onlyHits&&!m.matched) return; lines.push(`${state.mode==="filter"&&m.matched?"★ ":""}[${m.dtStr}] ${m.sender}: ${m.media?m.media+" ":""}${m.text}`); });
       lines.push("");
     });
     triggerDownload(lines.join("\n"), `${safeFileSlug()}.txt`, "text/plain;charset=utf-8");
   });
+  function getExportMessages() {
+    const list = [];
+    state.resultBlocks.forEach((b, bi) => {
+      const bm = state.resultBlockMeta[bi] || {};
+      if (state.mode==="filter" && state.onlyCashExchange && !bm.isCashExchange) return;
+      b.forEach(m => {
+        if (state.mode==="filter" && state.onlyHits && !m.matched) return;
+        list.push(m);
+      });
+    });
+    return list;
+  }
   $("btn-dl-csv").addEventListener("click", () => {
     const esc = v => `"${String(v??"").replace(/"/g,'""')}"`, rows = [["Дата и время","Отправитель","Совпадение","Категории","Медиа","Текст"]];
-    state.resultMessages.forEach(m => { if(state.mode==="filter"&&state.onlyHits&&!m.matched) return; rows.push([m.dtStr,m.sender,m.matched?"Да":"Нет",m.cats.join("; "),m.media,m.text]); });
+    getExportMessages().forEach(m => rows.push([m.dtStr,m.sender,m.matched?"Да":"Нет",m.cats.join("; "),m.media,m.text]));
     triggerDownload("\uFEFF"+rows.map(r=>r.map(esc).join(";")).join("\r\n"), `${safeFileSlug()}.csv`, "text/csv;charset=utf-8");
   });
   $("btn-dl-json").addEventListener("click", () => {
-    triggerDownload(JSON.stringify({ chat:state.chatTitle, mode:state.mode, keywordMode:state.mode==="filter"?state.kwMode:null, exportedAt:new Date().toISOString(), stats:state.stats, messages:state.resultMessages.filter(m=>!(state.mode==="filter"&&state.onlyHits&&!m.matched)).map(m=>({id:m.id,date:m.dtStr,sender:m.sender,matched:m.matched,categories:m.cats,amounts:m.amounts,media:m.media||null,text:m.text})) }, null, 2), `${safeFileSlug()}.json`, "application/json;charset=utf-8");
+    triggerDownload(JSON.stringify({ chat:state.chatTitle, mode:state.mode, keywordMode:state.mode==="filter"?state.kwMode:null, exportedAt:new Date().toISOString(), stats:state.stats, messages:getExportMessages().map(m=>({id:m.id,date:m.dtStr,sender:m.sender,matched:m.matched,categories:m.cats,amounts:m.amounts,media:m.media||null,text:m.text})) }, null, 2), `${safeFileSlug()}.json`, "application/json;charset=utf-8");
   });
   $("btn-dl-html").addEventListener("click", () => {
-    const full = `<!DOCTYPE html><html lang="ru"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>${escapeHtml(state.chatTitle)} — отчёт</title><style>${document.querySelector("style").innerHTML}</style></head><body><div class="app"><div class="sticky-bar"><div style="font-weight:700;font-size:15px;margin-bottom:8px;">${escapeHtml(state.chatTitle)}</div><div class="stats-grid">${$("stats-grid").innerHTML}</div><input type="text" id="s" placeholder="Поиск по отчёту..." onkeyup="document.querySelectorAll('.block').forEach(function(b){b.style.display=b.innerText.toLowerCase().includes(this.value.toLowerCase())?'':'none';}.bind(this))"></div>${$("result-content").innerHTML}</div></body></html>`;
+    const theme = document.documentElement.getAttribute("data-theme") || "dark";
+    const full = `<!DOCTYPE html><html lang="ru" data-theme="${theme}"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>${escapeHtml(state.chatTitle)} — отчёт</title><style>${document.querySelector("style").innerHTML}</style></head><body><div class="app"><div class="sticky-bar"><div class="sticky-head"><div style="font-weight:700;font-size:14px;">${escapeHtml(state.chatTitle)}</div><button type="button" class="sticky-toggle" onclick="this.closest('.sticky-bar').classList.toggle('collapsed')">Фильтр ▾</button></div><div class="sticky-body"><div class="stats-grid">${$("stats-grid").innerHTML}</div><input type="text" placeholder="Поиск по отчёту..." onkeyup="document.querySelectorAll('.block').forEach(function(b){b.style.display=b.innerText.toLowerCase().includes(this.value.toLowerCase())?'':'none';}.bind(this))"></div></div>${$("result-content").innerHTML}</div></body></html>`;
     triggerDownload(full, `${safeFileSlug()}.html`, "text/html;charset=utf-8");
   });
+
   restoreAuthFields(); loadFilterPrefs(); renderCategoryChecks(); updatePreviews();
 })();
 </script>
