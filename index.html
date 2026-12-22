@@ -1095,14 +1095,22 @@ function extractExchangeRate(text, byCur) {
   });
 
   async function loadGramJS() {
-    if (state.tgModule && state.tgSessionsModule) return;
+    if (state.tgModule) return;
     setStatus("auth-status","Загрузка браузерного модуля Telegram (GramJS)...");
-    try { const [tgMod, sessMod] = await Promise.all([import("https://esm.sh/telegram@2.26.22"), import("https://esm.sh/telegram@2.26.22/sessions")]); state.tgModule=tgMod; state.tgSessionsModule=sessMod; }
-    catch { throw new Error("Не удалось загрузить GramJS с esm.sh. Откройте страницу по HTTPS (GitHub Pages) или через локальный сервер http://localhost."); }
+    try {
+      const tgMod = await import("https://esm.sh/telegram@2.26.22");
+      state.tgModule = tgMod;
+      state.tgSessionsModule = tgMod.sessions || (tgMod.default && tgMod.default.sessions) || null;
+    } catch {
+      throw new Error("Не удалось загрузить GramJS с esm.sh. Откройте страницу по HTTPS (GitHub Pages) или через локальный сервер http://localhost.");
+    }
   }
   async function ensureTgClient(apiId, apiHash, sessionStr = "") {
     await loadGramJS();
-    const client = new state.tgModule.TelegramClient(new state.tgSessionsModule.StringSession(sessionStr), Number(apiId), apiHash, { connectionRetries:5, useWSS:true });
+    const TelegramClientCtor = state.tgModule.TelegramClient || (state.tgModule.default && state.tgModule.default.TelegramClient);
+    const StringSessionCtor = (state.tgSessionsModule && state.tgSessionsModule.StringSession) || null;
+    const sessionArg = StringSessionCtor ? new StringSessionCtor(sessionStr) : String(sessionStr || "");
+    const client = new TelegramClientCtor(sessionArg, Number(apiId), apiHash, { connectionRetries:5, useWSS:true });
     await client.connect(); state.tgClient = client; return client;
   }
   async function loadTgDialogs() {
